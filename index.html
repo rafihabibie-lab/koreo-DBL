@@ -66,7 +66,7 @@ document.body.appendChild(renderer.domElement);
 // ============================================================
 // LIGHTING
 // ============================================================
-scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
 const sun = new THREE.DirectionalLight(0xfff4e0, 1.8);
 sun.position.set(14, 30, 12);
 sun.castShadow = true;
@@ -86,125 +86,83 @@ for (let i = 0; i < 4; i++) {
 }
 
 // ============================================================
-// COURT & ARENA
+// GLOBAL POSITIONS
 // ============================================================
-const courtW = 15, courtL = 28;
-function makeWoodTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 512;
-  const x = c.getContext('2d');
-  const grad = x.createLinearGradient(0, 0, 512, 512);
-  grad.addColorStop(0, '#c4803c'); grad.addColorStop(1, '#9c5a24');
-  x.fillStyle = grad; x.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 200; i++) {
-    x.strokeStyle = `rgba(60,30,10,${0.05 + Math.random() * 0.1})`;
-    x.lineWidth = 0.5 + Math.random() * 1.5;
-    x.beginPath(); const y = Math.random() * 512; x.moveTo(0, y);
-    for (let px = 20; px <= 512; px += 20) x.lineTo(px, y + Math.sin(px * 0.025 + i) * 4);
-    x.stroke();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 5);
-  t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-const court = new THREE.Mesh(new THREE.PlaneGeometry(courtW, courtL), new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.7 }));
-court.rotation.x = -Math.PI / 2; court.receiveShadow = true; scene.add(court);
-
-const paintMat = new THREE.MeshStandardMaterial({ color: 0x1f3a6b, roughness: 0.9, transparent: true, opacity: 0.85 });
-for (const dir of [1, -1]) {
-  const paint = new THREE.Mesh(new THREE.PlaneGeometry(4.9, 5.8), paintMat);
-  paint.rotation.x = -Math.PI / 2; paint.position.set(0, 0.01, dir * (courtL / 2 - 2.9)); scene.add(paint);
-}
-
-const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-function addLine(x1, z1, x2, z2, w = 0.12) {
-  const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
-  if (len < 0.001) return;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(len, w), lineMat);
-  mesh.rotation.x = -Math.PI / 2; mesh.rotation.z = Math.atan2(dz, dx);
-  mesh.position.set((x1+x2)/2, 0.02, (z1+z2)/2); scene.add(mesh);
-}
-addLine(-courtW/2, -courtL/2,  courtW/2, -courtL/2); addLine(-courtW/2,  courtL/2,  courtW/2,  courtL/2);
-addLine(-courtW/2, -courtL/2, -courtW/2,  courtL/2); addLine( courtW/2, -courtL/2,  courtW/2,  courtL/2);
-addLine(-courtW/2, 0, courtW/2, 0);
-
-const centerCircle = new THREE.Mesh(new THREE.RingGeometry(2.0, 2.15, 64), new THREE.MeshBasicMaterial({ color: 0xff2222, side: THREE.DoubleSide }));
-centerCircle.rotation.x = -Math.PI / 2; centerCircle.position.y = 0.02; scene.add(centerCircle);
-
-function drawCourtHalf(cz, dir) {
-  const paintW = 4.9, paintL = 5.8;
-  const zEnd = cz + dir * paintL;
-  addLine(-paintW/2, cz, -paintW/2, zEnd); addLine(paintW/2, cz, paintW/2, zEnd); addLine(-paintW/2, zEnd, paintW/2, zEnd);
-  const ft = new THREE.Mesh(new THREE.RingGeometry(1.8, 1.95, 40, 1, dir === 1 ? Math.PI : 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
-  ft.rotation.x = -Math.PI / 2; ft.position.set(0, 0.025, zEnd); scene.add(ft);
-  const pts = [];
-  for (let a = 0; a <= Math.PI; a += 0.04) pts.push(new THREE.Vector3(Math.cos(a) * 6.7, 0.025, cz + Math.sin(a) * 6.7 * dir));
-  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffffff })));
-}
-drawCourtHalf(-courtL / 2, 1);
-drawCourtHalf( courtL / 2, -1);
-
-function buildHoop(z, flipped) {
-  const g = new THREE.Group();
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.7, roughness: 0.4 });
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 4, 10), poleMat);
-  pole.position.set(0, 2, -1.5); pole.castShadow = true; g.add(pole);
-  const board = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.4, 0.1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }));
-  board.position.set(0, 3.5, -0.5); board.castShadow = true; g.add(board);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.04, 10, 24), new THREE.MeshStandardMaterial({ color: 0xff6600, metalness: 0.3, roughness: 0.5 }));
-  ring.rotation.x = Math.PI / 2; ring.position.set(0, 3.1, 0.15); ring.castShadow = true; g.add(ring);
-  const net = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.22, 0.55, 14, 5, true), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.85 }));
-  net.position.set(0, 2.82, 0.15); g.add(net);
-  g.position.set(0, 0, z);
-  if (flipped) g.rotation.y = Math.PI;
-  scene.add(g);
-}
-buildHoop(-courtL / 2 - 0.5, false);
-buildHoop( courtL / 2 + 0.5, true);
-
-const LEVELS = 5, LEVEL_H = 0.9, LEVEL_D = 1.6;
-const tribuneMat = new THREE.MeshStandardMaterial({ color: 0x2a2e38, roughness: 0.9 });
-const seatMat = new THREE.MeshStandardMaterial({ color: 0xa30000, roughness: 0.6 });
-function createTribune(width) {
-  const g = new THREE.Group();
-  for (let i = 0; i < LEVELS; i++) {
-    const step = new THREE.Mesh(new THREE.BoxGeometry(width, LEVEL_H, LEVEL_D), tribuneMat);
-    step.position.set(0, i * LEVEL_H + LEVEL_H / 2, i * LEVEL_D); step.receiveShadow = true; step.castShadow = true; g.add(step);
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(width * 0.96, 0.15, LEVEL_D * 0.8), seatMat);
-    seat.position.set(0, i * LEVEL_H + LEVEL_H + 0.05, i * LEVEL_D); seat.receiveShadow = true; g.add(seat);
-  }
-  return g;
-}
-const TRIBUNE_Z = courtL / 2 + 4, TRIBUNE_X = courtW / 2 + 4;
-const tribN = createTribune(courtW + 8); tribN.position.set(0, 0,  TRIBUNE_Z); scene.add(tribN);
-const tribS = createTribune(courtW + 8); tribS.position.set(0, 0, -TRIBUNE_Z); tribS.rotation.y = Math.PI; scene.add(tribS);
-const tribW = createTribune(courtL + 8); tribW.position.set(-TRIBUNE_X, 0, 0); tribW.rotation.y = -Math.PI / 2; scene.add(tribW);
-const tribE = createTribune(courtL + 8); tribE.position.set( TRIBUNE_X, 0, 0); tribE.rotation.y =  Math.PI / 2; scene.add(tribE);
+const courtL = 28;
+const TRIBUNE_Z = courtL / 2 + 4; 
+const LEVEL_H = 0.9, LEVEL_D = 1.6;
 
 // ============================================================
-// LOAD MODELS (Supporter, Capo, Drummer)
+// LOAD ALL MODELS
 // ============================================================
 const ROWS = 5, COLS = 12, SPX = 1.4;
 const supporters = [];
 const capos = [];
 const drummers = [];
-const patternFS = [
-  [0,1,1,1,1,0,0,1,1,1,1,0], [0,1,0,0,0,0,0,1,0,0,0,0],
-  [0,1,1,1,0,0,0,1,1,1,1,0], [0,1,0,0,0,0,0,0,0,0,1,0],
-  [0,1,0,0,0,0,0,1,1,1,1,0],
+
+// ---- FORMASI PENONTON ----
+// 0 = Jongkok (tidak aktif), 1 = Berdiri/Melompat (aktif)
+const formationPyramid = [
+  [0,0,0,0,0,1,1,0,0,0,0,0], // Baris 1 (Depan - dari kiri ke kanan)
+  [0,0,0,0,1,1,1,1,0,0,0,0], // Baris 2
+  [0,0,0,1,1,1,1,1,1,0,0,0], // Baris 3
+  [0,0,1,1,1,1,1,1,1,1,0,0], // Baris 4
+  [0,1,1,1,1,1,1,1,1,1,1,0], // Baris 5 (Belakang)
 ];
 
+const formationBlock = [
+  [0,0,0,0,0,0,0,0,0,0,0,0], // Baris 1
+  [0,1,1,1,1,1,1,1,1,1,1,0], // Baris 2
+  [0,1,1,1,1,1,1,1,1,1,1,0], // Baris 3
+  [0,1,1,1,1,1,1,1,1,1,1,0], // Baris 4
+  [0,0,0,0,0,0,0,0,0,0,0,0], // Baris 5
+];
+
+const formationWave = [
+  [1,0,0,0,0,0,0,0,0,0,0,1], // Baris 1
+  [0,1,0,0,0,0,0,0,0,0,1,0], // Baris 2
+  [0,0,1,0,0,0,0,0,0,1,0,0], // Baris 3
+  [0,0,0,1,0,0,0,0,1,0,0,0], // Baris 4
+  [0,0,0,0,1,0,0,1,0,0,0,0], // Baris 5
+];
+
+const formations = [formationPyramid, formationBlock, formationWave];
+
+function getActiveFormation(r, c, time) {
+  // Ganti formasi setiap 4 detik
+  const formIdx = Math.floor(time / 4) % formations.length;
+  const activePattern = formations[formIdx];
+  // Karena 0,0 berada di belakang pada array supporter, kita balik barisnya
+  const rowIdx = ROWS - 1 - r;
+  return activePattern[rowIdx][c] === 1;
+}
+
+// ============================================================
+// LOADER
+// ============================================================
 const loader = new GLTFLoader();
 let loadedCount = 0;
-const totalModels = 3;
+const totalModels = 4;
 
 function checkAllLoaded() {
   loadedCount++;
   if (loadedCount >= totalModels) document.getElementById('loading').classList.add('hide');
 }
 
-// 1. Load Supporter
+// 1. Load Arena
+loader.load('./arena.glb', (gltf) => {
+  const arena = gltf.scene;
+  arena.traverse((child) => {
+    if (child.isMesh) {
+      child.receiveShadow = true;
+      child.castShadow = true;
+    }
+  });
+  scene.add(arena);
+  checkAllLoaded();
+}, undefined, (e) => { console.error("Gagal load arena:", e); checkAllLoaded(); });
+
+// 2. Load Supporter
 loader.load('./supporter.glb', (gltf) => {
   const baseModel = gltf.scene;
   baseModel.visible = false;
@@ -217,15 +175,16 @@ loader.load('./supporter.glb', (gltf) => {
       const baseY = r * LEVEL_H + LEVEL_H + 0.15;
       const baseZ = TRIBUNE_Z + r * LEVEL_D - 0.3;
       clone.position.set(baseX, baseY, baseZ);
-      clone.userData = { baseY, col: c, inPattern: patternFS[ROWS - 1 - r][c] === 1 };
+      // Simpan row dan col di userData untuk logika formasi
+      clone.userData = { baseY, col: c, row: r };
       scene.add(clone);
       supporters.push(clone);
     }
   }
   checkAllLoaded();
-}, undefined, (e) => { console.error("Gagal load supporter", e); checkAllLoaded(); });
+}, undefined, (e) => { console.error(e); checkAllLoaded(); });
 
-// 2. Load Capo
+// 3. Load Capo
 loader.load('./capo.glb', (gltf) => {
   const baseModel = gltf.scene;
   baseModel.visible = false;
@@ -235,16 +194,14 @@ loader.load('./capo.glb', (gltf) => {
     const clone = cloneSkeleton(baseModel);
     clone.visible = true;
     clone.position.set(x, 0, TRIBUNE_Z - 2.5);
-    // Sedikit disesuaikan jika model dari blender posisinya aneh
-    clone.scale.set(1, 1, 1); 
-    clone.userData = { baseY: clone.position.y, phase: Math.random() * Math.PI * 2 };
+    clone.userData = { baseY: 0, phase: Math.random() * Math.PI * 2 };
     scene.add(clone);
     capos.push(clone);
   });
   checkAllLoaded();
-}, undefined, (e) => { console.error("Gagal load capo", e); checkAllLoaded(); });
+}, undefined, (e) => { console.error(e); checkAllLoaded(); });
 
-// 3. Load Drummer
+// 4. Load Drummer
 loader.load('./drummer.glb', (gltf) => {
   const baseModel = gltf.scene;
   baseModel.visible = false;
@@ -254,13 +211,12 @@ loader.load('./drummer.glb', (gltf) => {
     const clone = cloneSkeleton(baseModel);
     clone.visible = true;
     clone.position.set(x, 0, TRIBUNE_Z - 2.5);
-    clone.scale.set(1, 1, 1);
-    clone.userData = { baseY: clone.position.y, phase: i * 0.5 };
+    clone.userData = { baseY: 0, phase: i * 0.5 };
     scene.add(clone);
     drummers.push(clone);
   });
   checkAllLoaded();
-}, undefined, (e) => { console.error("Gagal load drummer", e); checkAllLoaded(); });
+}, undefined, (e) => { console.error(e); checkAllLoaded(); });
 
 // ============================================================
 // CONFETTI & AUDIO
@@ -272,7 +228,7 @@ const confetti = [];
 function spawnConfetti(count) {
   for (let i = 0; i < count; i++) {
     const p = new THREE.Mesh(confGeo, confMats[i % confMats.length]);
-    p.position.set((Math.random() - 0.5) * (courtW + 6), 11 + Math.random() * 4, TRIBUNE_Z - 1 + (Math.random() - 0.5) * 5);
+    p.position.set((Math.random() - 0.5) * 20, 11 + Math.random() * 4, TRIBUNE_Z - 1 + (Math.random() - 0.5) * 5);
     p.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
     p.userData = { vy: -1.6 - Math.random() * 2.2, vx: (Math.random() - 0.5) * 1.4, vz: (Math.random() - 0.5) * 1.4, rs: (Math.random() - 0.5) * 6, phase: Math.random() * Math.PI * 2 };
     scene.add(p); confetti.push(p);
@@ -295,37 +251,54 @@ function kick(vol = 0.12) {
 const PHASES = [
   { name: 'IDLE',  dur: 2.0, energy: 0.0,  camR: 34, camY: 16 },
   { name: 'WAVE',  dur: 4.0, energy: 1.0,  camR: 32, camY: 15 },
-  { name: 'FS',    dur: 4.5, energy: 1.0,  camR: 25, camY: 11 },
+  { name: 'FS',    dur: 12.0, energy: 1.0,  camR: 25, camY: 11 }, // Durasi FS diperpanjang agar formasi 1,2,3 kebagian
   { name: 'FLAG',  dur: 3.0, energy: 0.85, camR: 30, camY: 13 },
   { name: 'RESET', dur: 1.5, energy: 0.15, camR: 34, camY: 16 },
 ];
 
 let phaseIdx = 0, phaseTime = 0, energy = 0, confettiSpawned = false, lastBeat = -1;
+let totalPhaseTime = 0; // Waktu berjalan terus untuk penentuan formasi
 const clock = new THREE.Clock();
 const camState = { r: 34, y: 16, angle: 0 };
 
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t  = clock.getElapsedTime();
+  totalPhaseTime += dt;
 
+  // Transisi Fase
   phaseTime += dt;
   if (phaseTime > PHASES[phaseIdx].dur) {
-    phaseTime = 0; phaseIdx = (phaseIdx + 1) % PHASES.length; confettiSpawned = false;
+    phaseTime = 0; 
+    phaseIdx = (phaseIdx + 1) % PHASES.length; 
+    confettiSpawned = false;
   }
+  
   const P = PHASES[phaseIdx];
   const phase = P.name;
   energy = smooth(energy, P.energy, 3, dt);
 
-  // 1. Supporter (Lompat Formasi)
+  // ===== SUPPORTER FORMASI =====
   for (const s of supporters) {
     const d = s.userData;
     let targetY = d.baseY;
-    if (phase === 'FS') targetY = d.inPattern ? d.baseY + 0.6 : d.baseY - 0.3;
-    else if (phase === 'WAVE') targetY = d.baseY + Math.max(0, Math.sin(t * 3.2 - d.col * 0.5)) * 0.4;
-    s.position.y = smooth(s.position.y, targetY, 9, dt);
+
+    if (phase === 'FS') {
+      // Cek apakah baris/kolom ini harus melompat berdasarkan formasi aktif
+      const isActive = getActiveFormation(d.row, d.col, totalPhaseTime);
+      // Jika aktif, melompat tinggi. Jika tidak, jongkok.
+      targetY = isActive ? d.baseY + 0.7 : d.baseY - 0.3;
+    } else if (phase === 'WAVE') {
+      // Animasi gelombang (ombak berjalan dari kiri ke kanan)
+      const w = Math.sin(t * 3.2 - d.col * 0.5);
+      targetY = d.baseY + Math.max(0, w) * 0.4;
+    }
+    
+    // Interpolasi posisi Y (halus)
+    s.position.y = smooth(s.position.y, targetY, 10, dt);
   }
 
-  // 2. Capo (Lompat & Goyang)
+  // ===== CAPO =====
   for (const c of capos) {
     const d = c.userData;
     const bounce = Math.abs(Math.sin(t * 4 + d.phase)) * 0.15 * (0.5 + energy);
@@ -333,19 +306,22 @@ function animate() {
     c.rotation.z = Math.sin(t * 2 + d.phase) * 0.05 * energy;
   }
 
-  // 3. Drummer (Memukul Drum)
+  // ===== DRUMMER =====
   for (const dr of drummers) {
     const d = dr.userData;
     const hit = Math.max(0, Math.sin(t * 10 + d.phase)) * 0.1;
     dr.position.y = smooth(dr.position.y, d.baseY + hit, 12, dt);
   }
 
-  // Audio & Confetti
+  // ===== AUDIO & CONFETTI =====
   if ((phase === 'FS' || phase === 'FLAG') && actx) {
     const beat = Math.floor(t * 12 / Math.PI);
     if (beat !== lastBeat) { kick(0.1 * energy); lastBeat = beat; }
   }
-  if (phase === 'FS' && !confettiSpawned) { spawnConfetti(isMobile ? 80 : 180); confettiSpawned = true; }
+  if (phase === 'FS' && !confettiSpawned) { 
+    spawnConfetti(isMobile ? 80 : 180); 
+    confettiSpawned = true; 
+  }
 
   for (let i = confetti.length - 1; i >= 0; i--) {
     const p = confetti[i];
@@ -357,8 +333,8 @@ function animate() {
     if (p.position.y < -1) { scene.remove(p); confetti.splice(i, 1); }
   }
 
-  // Camera
-  camState.angle += dt * (phase === 'FS' ? 0.22 : 0.12);
+  // ===== KAMERA =====
+  camState.angle += dt * (phase === 'FS' ? 0.15 : 0.12);
   camState.r = smooth(camState.r, P.camR + Math.sin(t * 0.4) * 1.5, 2, dt);
   camState.y = smooth(camState.y, P.camY + Math.sin(t * 0.3) * 1.2, 2, dt);
   const shake = energy * 0.05;
