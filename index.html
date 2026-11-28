@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Arena Basket · Three.js + Blender Model</title>
+<title>Arena Basket · Full Choreography</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; overflow: hidden; background: #0a0a1a; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -14,17 +14,12 @@
   @keyframes bounce { 0%, 100% { transform: translateY(-14px) scaleY(1); } 50% { transform: translateY(14px) scaleY(.85); } }
   #loading p { margin-top: 28px; color: rgba(255,255,255,.6); font-size: 12px; letter-spacing: 3px; text-transform: uppercase; }
   #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.6) 100%); }
-  #error { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #0a0a1a; z-index: 2000; }
-  #error.show { display: flex; }
-  #error .box { padding: 32px; border: 1px solid rgba(255,80,80,.3); border-radius: 12px; background: rgba(40,10,10,.4); text-align: center; }
-  #error h1 { color: #ff6666; font-size: 18px; margin: 0 0 12px; }
 </style>
 </head>
 <body>
 
 <div id="loading"><div class="ball"></div><p>Memuat arena…</p></div>
 <div id="vignette"></div>
-<div id="error"><div class="box"><h1>⚠ Browser Tidak Didukung</h1><p>Butuh WebGL2 dan browser modern.</p></div></div>
 
 <script type="importmap">
 {
@@ -36,21 +31,9 @@
 </script>
 
 <script type="module">
-// ============================================================
-// IMPORT & UTILS
-// ============================================================
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-
-const errorEl = document.getElementById('error');
-window.addEventListener('error', e => {
-  if (e.message) {
-    errorEl.querySelector('p').textContent = e.message;
-    errorEl.classList.add('show');
-    document.getElementById('loading').classList.add('hide');
-  }
-});
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (cur, tgt, k, dt) => lerp(cur, tgt, 1 - Math.exp(-k * dt));
@@ -106,7 +89,6 @@ for (let i = 0; i < 4; i++) {
 // COURT & ARENA
 // ============================================================
 const courtW = 15, courtL = 28;
-
 function makeWoodTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
   const x = c.getContext('2d');
@@ -129,16 +111,12 @@ function makeWoodTexture() {
 const court = new THREE.Mesh(new THREE.PlaneGeometry(courtW, courtL), new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.7 }));
 court.rotation.x = -Math.PI / 2; court.receiveShadow = true; scene.add(court);
 
-// Area Paint (Warna Biru di bawah ring)
 const paintMat = new THREE.MeshStandardMaterial({ color: 0x1f3a6b, roughness: 0.9, transparent: true, opacity: 0.85 });
 for (const dir of [1, -1]) {
   const paint = new THREE.Mesh(new THREE.PlaneGeometry(4.9, 5.8), paintMat);
-  paint.rotation.x = -Math.PI / 2;
-  paint.position.set(0, 0.01, dir * (courtL / 2 - 2.9));
-  scene.add(paint);
+  paint.rotation.x = -Math.PI / 2; paint.position.set(0, 0.01, dir * (courtL / 2 - 2.9)); scene.add(paint);
 }
 
-// Garis Lapangan
 const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 function addLine(x1, z1, x2, z2, w = 0.12) {
   const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
@@ -151,19 +129,15 @@ addLine(-courtW/2, -courtL/2,  courtW/2, -courtL/2); addLine(-courtW/2,  courtL/
 addLine(-courtW/2, -courtL/2, -courtW/2,  courtL/2); addLine( courtW/2, -courtL/2,  courtW/2,  courtL/2);
 addLine(-courtW/2, 0, courtW/2, 0);
 
-// Lingkaran Tengah
 const centerCircle = new THREE.Mesh(new THREE.RingGeometry(2.0, 2.15, 64), new THREE.MeshBasicMaterial({ color: 0xff2222, side: THREE.DoubleSide }));
 centerCircle.rotation.x = -Math.PI / 2; centerCircle.position.y = 0.02; scene.add(centerCircle);
 
-// Garis 3 Point & Free Throw
 function drawCourtHalf(cz, dir) {
   const paintW = 4.9, paintL = 5.8;
   const zEnd = cz + dir * paintL;
   addLine(-paintW/2, cz, -paintW/2, zEnd); addLine(paintW/2, cz, paintW/2, zEnd); addLine(-paintW/2, zEnd, paintW/2, zEnd);
-
   const ft = new THREE.Mesh(new THREE.RingGeometry(1.8, 1.95, 40, 1, dir === 1 ? Math.PI : 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
   ft.rotation.x = -Math.PI / 2; ft.position.set(0, 0.025, zEnd); scene.add(ft);
-
   const pts = [];
   for (let a = 0; a <= Math.PI; a += 0.04) pts.push(new THREE.Vector3(Math.cos(a) * 6.7, 0.025, cz + Math.sin(a) * 6.7 * dir));
   scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffffff })));
@@ -171,27 +145,17 @@ function drawCourtHalf(cz, dir) {
 drawCourtHalf(-courtL / 2, 1);
 drawCourtHalf( courtL / 2, -1);
 
-// RING BASKET (HOOPS)
 function buildHoop(z, flipped) {
   const g = new THREE.Group();
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.7, roughness: 0.4 });
-
-  // Tiang
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 4, 10), poleMat);
   pole.position.set(0, 2, -1.5); pole.castShadow = true; g.add(pole);
-
-  // Papan Pantul (Backboard)
   const board = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.4, 0.1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }));
   board.position.set(0, 3.5, -0.5); board.castShadow = true; g.add(board);
-
-  // Ring Besi
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.04, 10, 24), new THREE.MeshStandardMaterial({ color: 0xff6600, metalness: 0.3, roughness: 0.5 }));
   ring.rotation.x = Math.PI / 2; ring.position.set(0, 3.1, 0.15); ring.castShadow = true; g.add(ring);
-
-  // Jaring
   const net = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.22, 0.55, 14, 5, true), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.85 }));
   net.position.set(0, 2.82, 0.15); g.add(net);
-
   g.position.set(0, 0, z);
   if (flipped) g.rotation.y = Math.PI;
   scene.add(g);
@@ -199,9 +163,6 @@ function buildHoop(z, flipped) {
 buildHoop(-courtL / 2 - 0.5, false);
 buildHoop( courtL / 2 + 0.5, true);
 
-// ============================================================
-// TRIBUNES
-// ============================================================
 const LEVELS = 5, LEVEL_H = 0.9, LEVEL_D = 1.6;
 const tribuneMat = new THREE.MeshStandardMaterial({ color: 0x2a2e38, roughness: 0.9 });
 const seatMat = new THREE.MeshStandardMaterial({ color: 0xa30000, roughness: 0.6 });
@@ -222,7 +183,87 @@ const tribW = createTribune(courtL + 8); tribW.position.set(-TRIBUNE_X, 0, 0); t
 const tribE = createTribune(courtL + 8); tribE.position.set( TRIBUNE_X, 0, 0); tribE.rotation.y =  Math.PI / 2; scene.add(tribE);
 
 // ============================================================
-// CONFETTI
+// LOAD MODELS (Supporter, Capo, Drummer)
+// ============================================================
+const ROWS = 5, COLS = 12, SPX = 1.4;
+const supporters = [];
+const capos = [];
+const drummers = [];
+const patternFS = [
+  [0,1,1,1,1,0,0,1,1,1,1,0], [0,1,0,0,0,0,0,1,0,0,0,0],
+  [0,1,1,1,0,0,0,1,1,1,1,0], [0,1,0,0,0,0,0,0,0,0,1,0],
+  [0,1,0,0,0,0,0,1,1,1,1,0],
+];
+
+const loader = new GLTFLoader();
+let loadedCount = 0;
+const totalModels = 3;
+
+function checkAllLoaded() {
+  loadedCount++;
+  if (loadedCount >= totalModels) document.getElementById('loading').classList.add('hide');
+}
+
+// 1. Load Supporter
+loader.load('./supporter.glb', (gltf) => {
+  const baseModel = gltf.scene;
+  baseModel.visible = false;
+  scene.add(baseModel);
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const clone = cloneSkeleton(baseModel);
+      clone.visible = true;
+      const baseX = (c - (COLS - 1) / 2) * SPX;
+      const baseY = r * LEVEL_H + LEVEL_H + 0.15;
+      const baseZ = TRIBUNE_Z + r * LEVEL_D - 0.3;
+      clone.position.set(baseX, baseY, baseZ);
+      clone.userData = { baseY, col: c, inPattern: patternFS[ROWS - 1 - r][c] === 1 };
+      scene.add(clone);
+      supporters.push(clone);
+    }
+  }
+  checkAllLoaded();
+}, undefined, (e) => { console.error("Gagal load supporter", e); checkAllLoaded(); });
+
+// 2. Load Capo
+loader.load('./capo.glb', (gltf) => {
+  const baseModel = gltf.scene;
+  baseModel.visible = false;
+  scene.add(baseModel);
+  const positions = [-2.5, 2.5];
+  positions.forEach(x => {
+    const clone = cloneSkeleton(baseModel);
+    clone.visible = true;
+    clone.position.set(x, 0, TRIBUNE_Z - 2.5);
+    // Sedikit disesuaikan jika model dari blender posisinya aneh
+    clone.scale.set(1, 1, 1); 
+    clone.userData = { baseY: clone.position.y, phase: Math.random() * Math.PI * 2 };
+    scene.add(clone);
+    capos.push(clone);
+  });
+  checkAllLoaded();
+}, undefined, (e) => { console.error("Gagal load capo", e); checkAllLoaded(); });
+
+// 3. Load Drummer
+loader.load('./drummer.glb', (gltf) => {
+  const baseModel = gltf.scene;
+  baseModel.visible = false;
+  scene.add(baseModel);
+  const positions = [-6, -3, 0, 3, 6];
+  positions.forEach((x, i) => {
+    const clone = cloneSkeleton(baseModel);
+    clone.visible = true;
+    clone.position.set(x, 0, TRIBUNE_Z - 2.5);
+    clone.scale.set(1, 1, 1);
+    clone.userData = { baseY: clone.position.y, phase: i * 0.5 };
+    scene.add(clone);
+    drummers.push(clone);
+  });
+  checkAllLoaded();
+}, undefined, (e) => { console.error("Gagal load drummer", e); checkAllLoaded(); });
+
+// ============================================================
+// CONFETTI & AUDIO
 // ============================================================
 const confettiColors = [0xff2222, 0xffcc00, 0x1a3a8a, 0xffffff, 0xff6600, 0x00cc66];
 const confGeo = new THREE.PlaneGeometry(0.15, 0.25);
@@ -238,9 +279,6 @@ function spawnConfetti(count) {
   }
 }
 
-// ============================================================
-// AUDIO
-// ============================================================
 let actx = null;
 addEventListener('pointerdown', () => { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); }, { once: true });
 function kick(vol = 0.12) {
@@ -252,56 +290,7 @@ function kick(vol = 0.12) {
 }
 
 // ============================================================
-// LOAD MODEL DARI BLENDER (SUPPORTER)
-// ============================================================
-const ROWS = 5, COLS = 12, SPX = 1.4;
-const supporters = [];
-const patternFS = [
-  [0,1,1,1,1,0,0,1,1,1,1,0], [0,1,0,0,0,0,0,1,0,0,0,0],
-  [0,1,1,1,0,0,0,1,1,1,1,0], [0,1,0,0,0,0,0,0,0,0,1,0],
-  [0,1,0,0,0,0,0,1,1,1,1,0],
-];
-
-const loader = new GLTFLoader();
-loader.load('./supporter.glb', (gltf) => {
-  const baseModel = gltf.scene;
-
-  // Sembunyikan model asli
-  baseModel.visible = false;
-  scene.add(baseModel);
-
-  // Buat clone penonton
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const clone = cloneSkeleton(baseModel);
-      clone.visible = true;
-      
-      // Posisi Penonton
-      const baseX = (c - (COLS - 1) / 2) * SPX;
-      const baseY = r * LEVEL_H + LEVEL_H + 0.15; // Sesuaikan jika melayang/tenggelam
-      const baseZ = TRIBUNE_Z + r * LEVEL_D - 0.3;
-      clone.position.set(baseX, baseY, baseZ);
-      clone.scale.set(1, 1, 1); // Sesuaikan skala jika terlalu besar/kecil
-
-      clone.userData = {
-        baseY: baseY,
-        col: c,
-        inPattern: patternFS[ROWS - 1 - r][c] === 1,
-      };
-
-      scene.add(clone);
-      supporters.push(clone);
-    }
-  }
-  
-  document.getElementById('loading').classList.add('hide');
-}, undefined, (err) => {
-  console.error("Gagal memuat supporter.glb", err);
-  document.getElementById('loading').classList.add('hide');
-});
-
-// ============================================================
-// CHOREOGRAPHY & ANIMATION LOOP
+// CHOREOGRAPHY LOOP
 // ============================================================
 const PHASES = [
   { name: 'IDLE',  dur: 2.0, energy: 0.0,  camR: 34, camY: 16 },
@@ -327,30 +316,37 @@ function animate() {
   const phase = P.name;
   energy = smooth(energy, P.energy, 3, dt);
 
-  // Update Supporter (Gerakan Naik Turun)
+  // 1. Supporter (Lompat Formasi)
   for (const s of supporters) {
     const d = s.userData;
     let targetY = d.baseY;
-
-    if (phase === 'FS') {
-      targetY = d.inPattern ? d.baseY + 0.6 : d.baseY - 0.3;
-    } else if (phase === 'WAVE') {
-      const w = Math.sin(t * 3.2 - d.col * 0.5);
-      targetY = d.baseY + Math.max(0, w) * 0.4;
-    }
-    
-    // Smooth pergerakan Y
+    if (phase === 'FS') targetY = d.inPattern ? d.baseY + 0.6 : d.baseY - 0.3;
+    else if (phase === 'WAVE') targetY = d.baseY + Math.max(0, Math.sin(t * 3.2 - d.col * 0.5)) * 0.4;
     s.position.y = smooth(s.position.y, targetY, 9, dt);
   }
 
-  // Audio Sync
+  // 2. Capo (Lompat & Goyang)
+  for (const c of capos) {
+    const d = c.userData;
+    const bounce = Math.abs(Math.sin(t * 4 + d.phase)) * 0.15 * (0.5 + energy);
+    c.position.y = smooth(c.position.y, d.baseY + bounce, 10, dt);
+    c.rotation.z = Math.sin(t * 2 + d.phase) * 0.05 * energy;
+  }
+
+  // 3. Drummer (Memukul Drum)
+  for (const dr of drummers) {
+    const d = dr.userData;
+    const hit = Math.max(0, Math.sin(t * 10 + d.phase)) * 0.1;
+    dr.position.y = smooth(dr.position.y, d.baseY + hit, 12, dt);
+  }
+
+  // Audio & Confetti
   if ((phase === 'FS' || phase === 'FLAG') && actx) {
     const beat = Math.floor(t * 12 / Math.PI);
     if (beat !== lastBeat) { kick(0.1 * energy); lastBeat = beat; }
   }
-
-  // Confetti
   if (phase === 'FS' && !confettiSpawned) { spawnConfetti(isMobile ? 80 : 180); confettiSpawned = true; }
+
   for (let i = confetti.length - 1; i >= 0; i--) {
     const p = confetti[i];
     const n = noise.noise3D(p.position.x * 0.3, p.position.y * 0.3, t * 0.5);
@@ -361,7 +357,7 @@ function animate() {
     if (p.position.y < -1) { scene.remove(p); confetti.splice(i, 1); }
   }
 
-  // Camera (Rotasi & Zoom)
+  // Camera
   camState.angle += dt * (phase === 'FS' ? 0.22 : 0.12);
   camState.r = smooth(camState.r, P.camR + Math.sin(t * 0.4) * 1.5, 2, dt);
   camState.y = smooth(camState.y, P.camY + Math.sin(t * 0.3) * 1.2, 2, dt);
