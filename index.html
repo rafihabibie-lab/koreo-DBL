@@ -66,8 +66,8 @@ scene.background = new THREE.Color(0x0a0a1a);
 scene.fog = new THREE.Fog(0x0a0a1a, 45, 110);
 
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 250);
-// Posisi awal kamera (di belakang ring)
-camera.position.set(0, 6, -18);
+// Posisi awal kamera (di belakang ring, digeser ke kanan)
+camera.position.set(3, 7, -18);
 
 const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
@@ -268,7 +268,8 @@ const PHASES = [
 let phaseIdx = 0, phaseTime = 0, energy = 0, confettiSpawned = false, lastBeat = -1;
 let formationCycle = 0; 
 const clock = new THREE.Clock();
-const camState = { r: 18, y: 6 }; // State untuk Zoom In / Out (Mulai dari belakang ring)
+// State kamera (x = geser samping, r = jarak, y = tinggi)
+const camState = { x: 3, r: 18, y: 7 }; 
 
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -340,43 +341,47 @@ function animate() {
     if (p.position.y < -1) { scene.remove(p); confetti.splice(i, 1); }
   }
 
-  // ===== KAMERA POV BELAKANG RING =====
-  let targetR = 18;  // Jarak kamera dari tengah lapangan
-  let targetY = 6;   // Ketinggian kamera (agak rendah agar ring terlihat besar)
-  let targetLookAtY = 6; // Fokus pandangan (mata penonton)
+  // ===== KAMERA POV BELAKANG RING (DIGESER) =====
+  let targetR = 18;  
+  let targetY = 7;   
+  let targetLookAtY = 6; 
+  let targetX = 3;   // Geser ke kanan (X=3) agar tidak menabrak tiang
 
   if (phase === 'FS') {
-    // Saat formasi, kamera maju sedikit mendekati papan pantul
     targetR = 14; 
-    targetY = 5; 
+    targetY = 6; 
     targetLookAtY = 8; 
+    targetX = 2.5; 
   } else if (phase === 'WAVE') {
     targetR = 16;
-    targetY = 6;
+    targetY = 7;
     targetLookAtY = 7;
+    targetX = 3;
   } else if (phase === 'FLAG') {
     targetR = 15;
-    targetY = 6;
+    targetY = 7;
     targetLookAtY = 7;
+    targetX = 2.5;
   }
 
   // Gerakan Smooth
   camState.r = smooth(camState.r, targetR, 3, dt);
   camState.y = smooth(camState.y, targetY, 3, dt);
+  camState.x = smooth(camState.x, targetX, 3, dt);
 
   // Getaran kamera
   const shake = energy * 0.05;
   const shakeX = Math.sin(t * 37) * shake;
   const shakeY = Math.cos(t * 43) * shake;
 
-  // Posisi kamera: (X=0 Tengah, Y=Ketinggian, Z=Negatif Berada di Belakang Ring)
+  // Posisi kamera
   camera.position.set(
-    shakeX, 
+    camState.x + shakeX, 
     camState.y + shakeY, 
     -camState.r 
   );
 
-  // Pandangan kamera diarahkan lurus ke tribun
+  // Arah pandang ke tribun
   camera.lookAt(0, targetLookAtY, TRIBUNE_Z);
 
   renderer.render(scene, camera);
