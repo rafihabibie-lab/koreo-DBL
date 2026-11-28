@@ -56,7 +56,6 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (cur, tgt, k, dt) => lerp(cur, tgt, 1 - Math.exp(-k * dt));
 const isMobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 
-// Pengganti Simplex Noise (agar tidak butuh library eksternal)
 const noise = {
   noise2D: (x, y) => Math.sin(x * 2.3 + y * 1.7) * Math.cos(x * 0.8 - y * 2.1),
   noise3D: (x, y, z) => Math.sin(x * 1.5 + z * 0.5) * Math.cos(y * 1.2 + z * 0.3)
@@ -107,6 +106,7 @@ for (let i = 0; i < 4; i++) {
 // COURT & ARENA
 // ============================================================
 const courtW = 15, courtL = 28;
+
 function makeWoodTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512;
   const x = c.getContext('2d');
@@ -129,6 +129,16 @@ function makeWoodTexture() {
 const court = new THREE.Mesh(new THREE.PlaneGeometry(courtW, courtL), new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.7 }));
 court.rotation.x = -Math.PI / 2; court.receiveShadow = true; scene.add(court);
 
+// Area Paint (Warna Biru di bawah ring)
+const paintMat = new THREE.MeshStandardMaterial({ color: 0x1f3a6b, roughness: 0.9, transparent: true, opacity: 0.85 });
+for (const dir of [1, -1]) {
+  const paint = new THREE.Mesh(new THREE.PlaneGeometry(4.9, 5.8), paintMat);
+  paint.rotation.x = -Math.PI / 2;
+  paint.position.set(0, 0.01, dir * (courtL / 2 - 2.9));
+  scene.add(paint);
+}
+
+// Garis Lapangan
 const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 function addLine(x1, z1, x2, z2, w = 0.12) {
   const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
@@ -141,6 +151,57 @@ addLine(-courtW/2, -courtL/2,  courtW/2, -courtL/2); addLine(-courtW/2,  courtL/
 addLine(-courtW/2, -courtL/2, -courtW/2,  courtL/2); addLine( courtW/2, -courtL/2,  courtW/2,  courtL/2);
 addLine(-courtW/2, 0, courtW/2, 0);
 
+// Lingkaran Tengah
+const centerCircle = new THREE.Mesh(new THREE.RingGeometry(2.0, 2.15, 64), new THREE.MeshBasicMaterial({ color: 0xff2222, side: THREE.DoubleSide }));
+centerCircle.rotation.x = -Math.PI / 2; centerCircle.position.y = 0.02; scene.add(centerCircle);
+
+// Garis 3 Point & Free Throw
+function drawCourtHalf(cz, dir) {
+  const paintW = 4.9, paintL = 5.8;
+  const zEnd = cz + dir * paintL;
+  addLine(-paintW/2, cz, -paintW/2, zEnd); addLine(paintW/2, cz, paintW/2, zEnd); addLine(-paintW/2, zEnd, paintW/2, zEnd);
+
+  const ft = new THREE.Mesh(new THREE.RingGeometry(1.8, 1.95, 40, 1, dir === 1 ? Math.PI : 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+  ft.rotation.x = -Math.PI / 2; ft.position.set(0, 0.025, zEnd); scene.add(ft);
+
+  const pts = [];
+  for (let a = 0; a <= Math.PI; a += 0.04) pts.push(new THREE.Vector3(Math.cos(a) * 6.7, 0.025, cz + Math.sin(a) * 6.7 * dir));
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffffff })));
+}
+drawCourtHalf(-courtL / 2, 1);
+drawCourtHalf( courtL / 2, -1);
+
+// RING BASKET (HOOPS)
+function buildHoop(z, flipped) {
+  const g = new THREE.Group();
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.7, roughness: 0.4 });
+
+  // Tiang
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 4, 10), poleMat);
+  pole.position.set(0, 2, -1.5); pole.castShadow = true; g.add(pole);
+
+  // Papan Pantul (Backboard)
+  const board = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.4, 0.1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }));
+  board.position.set(0, 3.5, -0.5); board.castShadow = true; g.add(board);
+
+  // Ring Besi
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.04, 10, 24), new THREE.MeshStandardMaterial({ color: 0xff6600, metalness: 0.3, roughness: 0.5 }));
+  ring.rotation.x = Math.PI / 2; ring.position.set(0, 3.1, 0.15); ring.castShadow = true; g.add(ring);
+
+  // Jaring
+  const net = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.22, 0.55, 14, 5, true), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.85 }));
+  net.position.set(0, 2.82, 0.15); g.add(net);
+
+  g.position.set(0, 0, z);
+  if (flipped) g.rotation.y = Math.PI;
+  scene.add(g);
+}
+buildHoop(-courtL / 2 - 0.5, false);
+buildHoop( courtL / 2 + 0.5, true);
+
+// ============================================================
+// TRIBUNES
+// ============================================================
 const LEVELS = 5, LEVEL_H = 0.9, LEVEL_D = 1.6;
 const tribuneMat = new THREE.MeshStandardMaterial({ color: 0x2a2e38, roughness: 0.9 });
 const seatMat = new THREE.MeshStandardMaterial({ color: 0xa30000, roughness: 0.6 });
@@ -191,7 +252,7 @@ function kick(vol = 0.12) {
 }
 
 // ============================================================
-// LOAD MODEL DARI BLENDER
+// LOAD MODEL DARI BLENDER (SUPPORTER)
 // ============================================================
 const ROWS = 5, COLS = 12, SPX = 1.4;
 const supporters = [];
@@ -202,41 +263,29 @@ const patternFS = [
 ];
 
 const loader = new GLTFLoader();
-// Memuat file supporter.glb (pastikan ada di folder yang sama)
 loader.load('./supporter.glb', (gltf) => {
   const baseModel = gltf.scene;
-  const animations = gltf.animations;
 
   // Sembunyikan model asli
   baseModel.visible = false;
   scene.add(baseModel);
 
-  // Buat 60 clone
+  // Buat clone penonton
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const clone = cloneSkeleton(baseModel);
       clone.visible = true;
       
-      // Atur Posisi
+      // Posisi Penonton
       const baseX = (c - (COLS - 1) / 2) * SPX;
-      const baseY = r * LEVEL_H + LEVEL_H + 0.15; // Ubah 0.15 jika melayang/tenggelam
+      const baseY = r * LEVEL_H + LEVEL_H + 0.15; // Sesuaikan jika melayang/tenggelam
       const baseZ = TRIBUNE_Z + r * LEVEL_D - 0.3;
       clone.position.set(baseX, baseY, baseZ);
-      
-      // Atur Skala (ubah 1,1,1 jika model terlalu besar/kecil)
-      clone.scale.set(1, 1, 1); 
-
-      // Animasi
-      const mixer = new THREE.AnimationMixer(clone);
-      if (animations.length > 0) {
-        const action = mixer.clipAction(animations[0]);
-        action.time = Math.random() * animations[0].duration; // Offset agar tidak serempak
-        action.play();
-      }
+      clone.scale.set(1, 1, 1); // Sesuaikan skala jika terlalu besar/kecil
 
       clone.userData = {
-        mixer: mixer,
         baseY: baseY,
+        col: c,
         inPattern: patternFS[ROWS - 1 - r][c] === 1,
       };
 
@@ -245,11 +294,9 @@ loader.load('./supporter.glb', (gltf) => {
     }
   }
   
-  // Sembunyikan loading setelah model dimuat
   document.getElementById('loading').classList.add('hide');
 }, undefined, (err) => {
   console.error("Gagal memuat supporter.glb", err);
-  alert("Gagal memuat model 3D. Pastikan file 'supporter.glb' ada di folder yang sama.");
   document.getElementById('loading').classList.add('hide');
 });
 
@@ -280,15 +327,11 @@ function animate() {
   const phase = P.name;
   energy = smooth(energy, P.energy, 3, dt);
 
-  // Update Supporter
+  // Update Supporter (Gerakan Naik Turun)
   for (const s of supporters) {
     const d = s.userData;
-    
-    // Jalankan animasi dari Blender
-    if (d.mixer) d.mixer.update(dt);
-
-    // Gerakan tambahan (lompat tinggi saat formasi)
     let targetY = d.baseY;
+
     if (phase === 'FS') {
       targetY = d.inPattern ? d.baseY + 0.6 : d.baseY - 0.3;
     } else if (phase === 'WAVE') {
@@ -296,6 +339,7 @@ function animate() {
       targetY = d.baseY + Math.max(0, w) * 0.4;
     }
     
+    // Smooth pergerakan Y
     s.position.y = smooth(s.position.y, targetY, 9, dt);
   }
 
@@ -317,7 +361,7 @@ function animate() {
     if (p.position.y < -1) { scene.remove(p); confetti.splice(i, 1); }
   }
 
-  // Camera
+  // Camera (Rotasi & Zoom)
   camState.angle += dt * (phase === 'FS' ? 0.22 : 0.12);
   camState.r = smooth(camState.r, P.camR + Math.sin(t * 0.4) * 1.5, 2, dt);
   camState.y = smooth(camState.y, P.camY + Math.sin(t * 0.3) * 1.2, 2, dt);
