@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Arena Basket · POV Camera</title>
+<title>Arena Basket · POV Camera Zoom In</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; overflow: hidden; background: #0a0a1a; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -67,7 +67,7 @@ scene.fog = new THREE.Fog(0x0a0a1a, 45, 110);
 
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 250);
 // Posisi awal kamera (di belakang ring, digeser ke kanan)
-camera.position.set(3, 7, -18);
+camera.position.set(3, 7, -25); 
 
 const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
@@ -268,8 +268,8 @@ const PHASES = [
 let phaseIdx = 0, phaseTime = 0, energy = 0, confettiSpawned = false, lastBeat = -1;
 let formationCycle = 0; 
 const clock = new THREE.Clock();
-// State kamera (x = geser samping, r = jarak, y = tinggi)
-const camState = { x: 3, r: 18, y: 7 }; 
+// State kamera (r = jarak, y = tinggi, x = posisi geser samping)
+const camState = { x: 3, r: 25, y: 7 }; 
 
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -341,47 +341,44 @@ function animate() {
     if (p.position.y < -1) { scene.remove(p); confetti.splice(i, 1); }
   }
 
-  // ===== KAMERA POV BELAKANG RING (DIGESER) =====
-  let targetR = 18;  
+  // ===== KAMERA ZOOM IN (FOKUS FORMASI) =====
+  let targetR = 25; // Jarak awal (jauh)
   let targetY = 7;   
   let targetLookAtY = 6; 
-  let targetX = 3;   // Geser ke kanan (X=3) agar tidak menabrak tiang
+  let targetX = 3;   
 
   if (phase === 'FS') {
-    targetR = 14; 
-    targetY = 6; 
-    targetLookAtY = 8; 
+    // Saat formasi dimulai, kamera meluncur maju (Zoom In)
+    targetR = 12; // Semakin kecil angkanya, semakin dekat
+    targetY = 5; 
+    targetLookAtY = 8; // Fokus pandangan ke atas (ke arah formasi penonton)
     targetX = 2.5; 
-  } else if (phase === 'WAVE') {
-    targetR = 16;
-    targetY = 7;
+  } else if (phase === 'WAVE' || phase === 'FLAG') {
+    // Saat gelombang/bendera, kamera berada di posisi menengah
+    targetR = 18;
+    targetY = 6;
     targetLookAtY = 7;
     targetX = 3;
-  } else if (phase === 'FLAG') {
-    targetR = 15;
-    targetY = 7;
-    targetLookAtY = 7;
-    targetX = 2.5;
   }
 
-  // Gerakan Smooth
-  camState.r = smooth(camState.r, targetR, 3, dt);
-  camState.y = smooth(camState.y, targetY, 3, dt);
-  camState.x = smooth(camState.x, targetX, 3, dt);
+  // Gerakan Smooth (Dipercepat agar transisi Zoom terasa mulus)
+  camState.r = smooth(camState.r, targetR, 2.5, dt);
+  camState.y = smooth(camState.y, targetY, 2.5, dt);
+  camState.x = smooth(camState.x, targetX, 2.5, dt);
 
   // Getaran kamera
   const shake = energy * 0.05;
   const shakeX = Math.sin(t * 37) * shake;
   const shakeY = Math.cos(t * 43) * shake;
 
-  // Posisi kamera
+  // Posisi kamera (Z negatif agar berada di belakang ring)
   camera.position.set(
     camState.x + shakeX, 
     camState.y + shakeY, 
     -camState.r 
   );
 
-  // Arah pandang ke tribun
+  // Pandangan kamera diarahkan ke tribun
   camera.lookAt(0, targetLookAtY, TRIBUNE_Z);
 
   renderer.render(scene, camera);
