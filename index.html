@@ -3,138 +3,146 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-
-<!-- ============ SEO & SOCIAL ============ -->
-<title>Arena Basket · Three.js Choreography</title>
-<meta name="description" content="Animasi 3D arena basket dengan koreografi supporter, drummer, capo, dan confetti. Dibuat dengan Three.js.">
-<meta name="author" content="Three.js Arena">
-
-<meta property="og:type"         content="website">
-<meta property="og:title"        content="Arena Basket · Three.js">
-<meta property="og:description"  content="Arena basket 3D dengan koreografi supporter lengkap.">
-<meta name="twitter:card"        content="player">
-<meta name="theme-color"         content="#0a0a1a">
-
-<!-- ============ INLINE FAVICON ============ -->
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23c68642'/%3E%3Cpath d='M2 32h60M32 2v60' stroke='%23000' stroke-width='2' fill='none'/%3E%3Ccircle cx='32' cy='32' r='12' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
-
+<title>Koreo DBL · 270×480 Pixel</title>
+<meta name="theme-color" content="#000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%23c68642'/%3E%3Crect x='3' width='2' height='8' fill='%232a1a05'/%3E%3Crect y='3' width='8' height='2' fill='%232a1a05'/%3E%3C/svg%3E">
 <style>
   * { box-sizing: border-box; }
   html, body {
-    margin: 0; padding: 0;
-    overflow: hidden;
-    background: #0a0a1a;
-    color: #fff;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0; padding: 0; overflow: hidden;
+    background: #000;
+    width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Courier New", monospace;
     -webkit-tap-highlight-color: transparent;
   }
-  canvas { display: block; touch-action: none; }
 
-  /* ============ LOADING OVERLAY ============ */
+  /* ============ STAGE (aspect-locked container) ============ */
+  #stage {
+    position: relative;
+    background: #0a0a1a;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.08),
+                0 0 60px rgba(0,0,0,.9);
+    overflow: hidden;
+  }
+
+  /* ============ PIXEL CANVAS ============ */
+  #stage canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    image-rendering: -moz-crisp-edges;
+    -ms-interpolation-mode: nearest-neighbor;
+    touch-action: none;
+  }
+
+  /* ============ HUD ============ */
+  #hud {
+    position: absolute; top: 12px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; align-items: center; gap: 12px;
+    padding: 6px 14px;
+    background: rgba(0,0,0,.6);
+    border: 1px solid rgba(255,204,0,.3);
+    border-radius: 3px;
+    pointer-events: none;
+    letter-spacing: 2px;
+    z-index: 5;
+  }
+  #hud .score { color: #ffcc00; font-weight: bold; font-size: 15px;
+    text-shadow: 0 0 8px rgba(255,204,0,.6); }
+  #hud .time  { color: #ff5555; font-weight: bold; font-size: 11px;
+    text-shadow: 0 0 6px rgba(255,85,85,.5); }
+
+  /* ============ HINT ============ */
+  #hint {
+    position: fixed; bottom: 14px; left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,.45);
+    font-size: 10px; letter-spacing: 2px;
+    padding: 6px 14px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 20px;
+    background: rgba(0,0,0,.4);
+    pointer-events: none; user-select: none;
+    transition: opacity .8s;
+    z-index: 10;
+    font-family: -apple-system, sans-serif;
+    white-space: nowrap;
+  }
+  #hint.gone { opacity: 0; }
+
+  /* ============ LOADING ============ */
   #loading {
     position: fixed; inset: 0;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
-    background: radial-gradient(circle at center, #151528 0%, #0a0a1a 100%);
+    background: #000;
     z-index: 1000;
-    transition: opacity .8s ease;
+    transition: opacity .6s;
   }
   #loading.hide { opacity: 0; pointer-events: none; }
-  .ball {
-    width: 48px; height: 48px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, #ff8c42, #c68642);
-    position: relative;
-    animation: bounce 1.2s cubic-bezier(.5,0,.5,1) infinite;
-    box-shadow: 0 0 30px rgba(255,140,66,.4);
+  #loading .pixel-ball {
+    width: 32px; height: 32px;
+    display: grid;
+    grid-template: repeat(8,1fr) / repeat(8,1fr);
+    image-rendering: pixelated;
+    animation: bounce 1.1s steps(6) infinite;
   }
-  .ball::before, .ball::after {
-    content: ''; position: absolute;
-    background: #2a1a05;
-  }
-  .ball::before {
-    inset: 0;
-    border-radius: 50%;
-    background:
-      linear-gradient(90deg, transparent 47%, #2a1a05 47%, #2a1a05 53%, transparent 53%),
-      linear-gradient(0deg,  transparent 47%, #2a1a05 47%, #2a1a05 53%, transparent 53%);
-    opacity: .7;
-  }
+  #loading .px { background: #c68642; }
+  #loading .px.dark { background: #2a1a05; }
   @keyframes bounce {
-    0%, 100% { transform: translateY(-14px) scaleY(1); }
-    50%      { transform: translateY(14px)  scaleY(.85); }
+    0%,100% { transform: translateY(-14px); }
+    50%     { transform: translateY(14px); }
   }
   #loading p {
-    margin-top: 28px;
-    color: rgba(255,255,255,.6);
-    font-size: 12px;
-    letter-spacing: 3px;
+    margin-top: 22px; color: rgba(255,255,255,.5);
+    font-size: 10px; letter-spacing: 4px;
     text-transform: uppercase;
   }
-
-  /* ============ HINT ============ */
-  #hint {
-    position: fixed;
-    bottom: 20px; left: 50%;
-    transform: translateX(-50%);
-    color: rgba(255,255,255,.5);
-    font-size: 11px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    padding: 8px 16px;
-    border: 1px solid rgba(255,255,255,.1);
-    border-radius: 20px;
-    background: rgba(0,0,0,.3);
-    backdrop-filter: blur(8px);
-    pointer-events: none;
-    user-select: none;
-    transition: opacity .8s;
-    z-index: 10;
-  }
-  #hint.gone { opacity: 0; }
 
   /* ============ ERROR ============ */
   #error {
-    position: fixed; inset: 0;
-    display: none;
+    position: fixed; inset: 0; display: none;
     align-items: center; justify-content: center;
-    background: #0a0a1a;
-    padding: 24px;
-    text-align: center;
-    z-index: 2000;
+    background: #0a0a1a; padding: 24px;
+    text-align: center; z-index: 2000;
   }
   #error.show { display: flex; }
   #error .box {
-    max-width: 420px;
-    padding: 32px;
-    border: 1px solid rgba(255,80,80,.3);
-    border-radius: 12px;
-    background: rgba(40,10,10,.4);
+    max-width: 360px; padding: 24px;
+    border: 2px solid rgba(255,80,80,.35);
+    background: rgba(40,10,10,.5);
   }
-  #error h1 { color: #ff6666; font-size: 18px; margin: 0 0 12px; }
-  #error p  { color: rgba(255,255,255,.7); font-size: 13px; line-height: 1.6; margin: 0; }
+  #error h1 { color: #ff6666; font-size: 14px; margin: 0 0 10px; letter-spacing: 2px; }
+  #error p  { color: rgba(255,255,255,.7); font-size: 11px; line-height: 1.6; margin: 0; }
 </style>
 </head>
 <body>
 
-<!-- ============ LOADING ============ -->
-<div id="loading">
-  <div class="ball"></div>
-  <p>Memuat arena…</p>
-</div>
-
-<!-- ============ HINT ============ -->
-<div id="hint">Klik untuk audio</div>
-
-<!-- ============ ERROR OVERLAY ============ -->
-<div id="error">
-  <div class="box">
-    <h1>⚠ Browser Tidak Didukung</h1>
-    <p id="error-msg">Butuh WebGL2 dan browser modern (Chrome, Edge, Firefox, atau Safari 16.4+).</p>
+<div id="stage">
+  <div id="hud">
+    <span class="score" id="hud-score">00 : 00</span>
+    <span class="time"  id="hud-time">10:00</span>
   </div>
 </div>
 
-<!-- ============ IMPORTMAP ============ -->
+<div id="hint">Klik audio · S screenshot · P toggle pixel</div>
+
+<div id="loading">
+  <div class="pixel-ball" id="pball"></div>
+  <p>Memuat…</p>
+</div>
+
+<div id="error">
+  <div class="box">
+    <h1>⚠ TIDAK DIDUKUNG</h1>
+    <p id="error-msg">Butuh WebGL2. Update browser atau aktifkan hardware acceleration.</p>
+  </div>
+</div>
+
 <script type="importmap">
 {
   "imports": {
@@ -144,146 +152,125 @@
 }
 </script>
 
-<!-- ============ MAIN ============ -->
 <script type="module">
 // ============================================================
-// SAFE BOOT — tampilkan error UI jika gagal
+// ⚙️  KONFIGURASI RENDER
 // ============================================================
-const errorEl = document.getElementById('error');
+const RW = 270;             // render width (px internal)
+const RH = 480;             // render height (px internal)
+const PIXEL_MODE  = true;   // false = render di resolusi native layar
+const ANTIALIAS   = false;  // WAJIB false untuk pixel
+
+// ============================================================
+// SAFE BOOT
+// ============================================================
+const errorEl  = document.getElementById('error');
 const errorMsg = document.getElementById('error-msg');
 function showError(msg) {
   errorMsg.textContent = msg;
   errorEl.classList.add('show');
   document.getElementById('loading').classList.add('hide');
 }
-
 window.addEventListener('error', e => {
   if (e.message && !errorEl.classList.contains('show')) showError(e.message);
 });
+(function() {
+  const t = document.createElement('canvas');
+  if (!t.getContext('webgl2')) showError('WebGL2 tidak tersedia.');
+})();
 
-// Cek WebGL2
-(function checkWebGL() {
-  const test = document.createElement('canvas');
-  if (!test.getContext('webgl2')) {
-    showError('WebGL2 tidak tersedia. Aktifkan hardware acceleration di browser Anda.');
-    return;
+// Pixel-ball loader
+(function() {
+  const b = document.getElementById('pball');
+  const p = [
+    [0,0,1,1,1,1,0,0],
+    [0,1,1,1,1,1,1,0],
+    [1,1,1,0,0,1,1,1],
+    [1,1,0,1,1,0,1,1],
+    [1,1,0,1,1,0,1,1],
+    [1,1,1,0,0,1,1,1],
+    [0,1,1,1,1,1,1,0],
+    [0,0,1,1,1,1,0,0],
+  ];
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+    const d = document.createElement('div');
+    d.className = 'px' + (p[y][x] ? '' : ' dark');
+    b.appendChild(d);
   }
 })();
 
-// ============================================================
-// IMPORT
-// ============================================================
 import * as THREE from 'three';
 
 // ============================================================
-// UTILITIES
+// UTILS
 // ============================================================
-const lerp = (a, b, t) => a + (b - a) * t;
-const smooth = (cur, tgt, k, dt) => lerp(cur, tgt, 1 - Math.exp(-k * dt));
-const isMobile = matchMedia('(pointer:coarse)').matches
-              || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+const lerp   = (a,b,t) => a + (b-a)*t;
+const smooth = (c,t,k,dt) => lerp(c, t, 1 - Math.exp(-k*dt));
 
 // ============================================================
-// SCENE / CAMERA / RENDERER
+// RENDERER
+// ============================================================
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({
+  antialias: ANTIALIAS,
+  powerPreference: 'high-performance',
+  alpha: false,
+  preserveDrawingBuffer: true,   // penting untuk toDataURL()
+});
+
+renderer.setPixelRatio(1);        // paksa 1x — jangan ikut DPR
+renderer.shadowMap.enabled = false;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+// Internal buffer 270x480
+renderer.setSize(RW, RH, false);
+
+// Canvas dimasukkan ke stage, CSS scale 100%
+const canvas = renderer.domElement;
+canvas.style.imageRendering = 'pixelated';
+stage.appendChild(canvas);
+
+// ============================================================
+// FIT STAGE (aspect-locked, centered)
+// ============================================================
+function fitStage() {
+  const scale = Math.min(innerWidth / RW, innerHeight / RH);
+  stage.style.width  = (RW * scale) + 'px';
+  stage.style.height = (RH * scale) + 'px';
+}
+fitStage();
+addEventListener('resize', fitStage);
+
+// ============================================================
+// SCENE
 // ============================================================
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0a1a);
-scene.fog = new THREE.Fog(0x0a0a1a, 45, 110);
+scene.fog = new THREE.Fog(0x0a0a1a, 55, 130);
 
-const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 250);
-camera.position.set(0, 16, 36);
-
-const renderer = new THREE.WebGLRenderer({
-  antialias: !isMobile,
-  powerPreference: 'high-performance'
-});
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
-document.body.appendChild(renderer.domElement);
-
-// ---------- Bloom (desktop only) ----------
-let composer = null;
-if (!isMobile) {
-  try {
-    const { EffectComposer }  = await import('three/addons/postprocessing/EffectComposer.js');
-    const { RenderPass }      = await import('three/addons/postprocessing/RenderPass.js');
-    const { UnrealBloomPass } = await import('three/addons/postprocessing/UnrealBloomPass.js');
-    const { OutputPass }      = await import('three/addons/postprocessing/OutputPass.js');
-
-    composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(
-      new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.5, 0.85
-    ));
-    composer.addPass(new OutputPass());
-  } catch (e) {
-    console.warn('[arena] Bloom disabled:', e);
-  }
-}
+// Portrait → FOV lebih lebar agar arena masuk
+const FOV = 68;
+const camera = new THREE.PerspectiveCamera(FOV, RW / RH, 0.1, 300);
+camera.position.set(0, 18, 42);
 
 // ============================================================
-// LIGHTS
+// LIGHTS (no shadow, terang untuk pixel clarity)
 // ============================================================
-scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+scene.add(new THREE.AmbientLight(0xffffff, 0.75));
 
-const sun = new THREE.DirectionalLight(0xfff4e0, 1.6);
+const sun = new THREE.DirectionalLight(0xfff4e0, 1.7);
 sun.position.set(14, 30, 12);
-sun.castShadow = true;
-sun.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
-Object.assign(sun.shadow.camera, {
-  left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 70
-});
-sun.shadow.bias = -0.0005;
 scene.add(sun);
 
 const spotColors = [0xff2222, 0xffcc00, 0x2a55c8, 0xffffff];
 const spots = [];
 for (let i = 0; i < 4; i++) {
-  const sp = new THREE.SpotLight(spotColors[i], 2.2, 80, Math.PI / 6.5, 0.55, 1.2);
-  sp.position.set(-18 + i * 12, 26, -12);
+  const sp = new THREE.SpotLight(spotColors[i], 2.6, 90, Math.PI / 6, 0.55, 1.2);
+  sp.position.set(-18 + i * 12, 28, -12);
   sp.target.position.set(0, 3, 8);
   scene.add(sp, sp.target);
   spots.push(sp);
-}
-
-// ============================================================
-// TEXTURE — wood grain (procedural, one-time)
-// ============================================================
-function makeWoodTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 512;
-  const x = c.getContext('2d');
-  x.fillStyle = '#c68642';
-  x.fillRect(0, 0, 512, 512);
-
-  for (let i = 0; i < 180; i++) {
-    x.strokeStyle = `rgba(90,50,20,${0.04 + Math.random() * 0.09})`;
-    x.lineWidth = 0.4 + Math.random() * 1.6;
-    x.beginPath();
-    const y = Math.random() * 512;
-    x.moveTo(0, y);
-    for (let px = 20; px <= 512; px += 20) {
-      x.lineTo(px, y + Math.sin(px * 0.025 + i) * 3 + Math.sin(px * 0.008 + i * 2) * 2);
-    }
-    x.stroke();
-  }
-  x.strokeStyle = 'rgba(60,30,10,0.35)';
-  x.lineWidth = 2;
-  for (let i = 1; i < 8; i++) {
-    const y = i * 64;
-    x.beginPath(); x.moveTo(0, y); x.lineTo(512, y); x.stroke();
-  }
-
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(3, 5);
-  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
 }
 
 // ============================================================
@@ -293,56 +280,51 @@ const courtW = 15, courtL = 28;
 
 const court = new THREE.Mesh(
   new THREE.PlaneGeometry(courtW, courtL),
-  new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.85 })
+  new THREE.MeshStandardMaterial({ color: 0xd8a05a, roughness: 0.95 })
 );
 court.rotation.x = -Math.PI / 2;
-court.receiveShadow = true;
 scene.add(court);
 
-// Painted areas
-const paintMat = new THREE.MeshStandardMaterial({
-  color: 0x1f3a6b, roughness: 0.9, transparent: true, opacity: 0.75
-});
+// Painted areas (blue)
 for (const dir of [1, -1]) {
-  const paint = new THREE.Mesh(new THREE.PlaneGeometry(4.9, 5.8), paintMat);
+  const paint = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.9, 5.8),
+    new THREE.MeshStandardMaterial({ color: 0x1f3a6b, roughness: 0.9 })
+  );
   paint.rotation.x = -Math.PI / 2;
   paint.position.set(0, 0.01, dir * (courtL / 2 - 2.9));
   scene.add(paint);
 }
 
-// Thick court lines
+// Thick lines (visible at 270px)
 const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-function addLine(x1, z1, x2, z2, w = 0.1) {
+function addLine(x1, z1, x2, z2, w = 0.16) {
   const dx = x2 - x1, dz = z2 - z1;
   const len = Math.hypot(dx, dz);
   if (len < 0.001) return;
   const nx = dx / len, nz = dz / len;
-  const px = -nz, pz = nx;
-  const h = w / 2;
+  const px = -nz, pz = nx, h = w / 2;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute([
-    x1 + px * h, 0.025, z1 + pz * h,  x2 + px * h, 0.025, z2 + pz * h,  x2 - px * h, 0.025, z2 - pz * h,
-    x1 + px * h, 0.025, z1 + pz * h,  x2 - px * h, 0.025, z2 - pz * h,  x1 - px * h, 0.025, z1 - pz * h,
+    x1+px*h, 0.025, z1+pz*h,  x2+px*h, 0.025, z2+pz*h,  x2-px*h, 0.025, z2-pz*h,
+    x1+px*h, 0.025, z1+pz*h,  x2-px*h, 0.025, z2-pz*h,  x1-px*h, 0.025, z1-pz*h,
   ], 3));
   scene.add(new THREE.Mesh(geo, lineMat));
 }
-
 addLine(-courtW/2, -courtL/2,  courtW/2, -courtL/2);
 addLine(-courtW/2,  courtL/2,  courtW/2,  courtL/2);
 addLine(-courtW/2, -courtL/2, -courtW/2,  courtL/2);
 addLine( courtW/2, -courtL/2,  courtW/2,  courtL/2);
 addLine(-courtW/2, 0, courtW/2, 0);
 
-// Center circle
 const centerCircle = new THREE.Mesh(
-  new THREE.RingGeometry(2.0, 2.15, 64),
+  new THREE.RingGeometry(2.0, 2.3, 48),
   new THREE.MeshBasicMaterial({ color: 0xff0000, side: THREE.DoubleSide })
 );
 centerCircle.rotation.x = -Math.PI / 2;
 centerCircle.position.y = 0.025;
 scene.add(centerCircle);
 
-// Court half details
 function drawCourtHalf(cz, dir) {
   const paintW = 4.9, paintL = 5.8;
   const zEnd = cz + dir * paintL;
@@ -351,7 +333,7 @@ function drawCourtHalf(cz, dir) {
   addLine(-paintW/2, zEnd, paintW/2, zEnd);
 
   const ft = new THREE.Mesh(
-    new THREE.RingGeometry(1.8, 1.95, 40, 1, dir === 1 ? Math.PI : 0, Math.PI),
+    new THREE.RingGeometry(1.8, 2.05, 32, 1, dir === 1 ? Math.PI : 0, Math.PI),
     new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
   );
   ft.rotation.x = -Math.PI / 2;
@@ -359,7 +341,7 @@ function drawCourtHalf(cz, dir) {
   scene.add(ft);
 
   const pts = [];
-  for (let a = 0; a <= Math.PI; a += 0.04) {
+  for (let a = 0; a <= Math.PI; a += 0.05) {
     pts.push(new THREE.Vector3(Math.cos(a) * 6.7, 0.025, cz + Math.sin(a) * 6.7 * dir));
   }
   scene.add(new THREE.Line(
@@ -367,43 +349,49 @@ function drawCourtHalf(cz, dir) {
     new THREE.LineBasicMaterial({ color: 0xffffff })
   ));
 }
-drawCourtHalf(-courtL / 2, 1);
-drawCourtHalf( courtL / 2, -1);
+drawCourtHalf(-courtL/2, 1);
+drawCourtHalf( courtL/2, -1);
 
 // ============================================================
 // HOOPS
 // ============================================================
 function buildHoop(z, flipped) {
   const g = new THREE.Group();
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.7, roughness: 0.4 });
-
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 4, 10), poleMat);
-  pole.position.set(0, 2, -1.5); pole.castShadow = true; g.add(pole);
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.24, 4, 8),
+    new THREE.MeshStandardMaterial({ color: 0x2a2a2a })
+  );
+  pole.position.set(0, 2, -1.5);
+  g.add(pole);
 
   const board = new THREE.Mesh(
-    new THREE.BoxGeometry(2.2, 1.4, 0.1),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 })
+    new THREE.BoxGeometry(2.4, 1.5, 0.12),
+    new THREE.MeshStandardMaterial({ color: 0xffffff })
   );
-  board.position.set(0, 3.5, -0.5); board.castShadow = true; g.add(board);
+  board.position.set(0, 3.5, -0.5);
+  g.add(board);
 
   const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(0.35, 0.04, 10, 24),
-    new THREE.MeshStandardMaterial({ color: 0xff6600, metalness: 0.3, roughness: 0.5 })
+    new THREE.TorusGeometry(0.4, 0.06, 6, 16),
+    new THREE.MeshStandardMaterial({ color: 0xff6600 })
   );
-  ring.rotation.x = Math.PI / 2; ring.position.set(0, 3.1, 0.15); ring.castShadow = true; g.add(ring);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.set(0, 3.1, 0.15);
+  g.add(ring);
 
   const net = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.34, 0.22, 0.55, 14, 5, true),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.85 })
+    new THREE.CylinderGeometry(0.36, 0.24, 0.55, 10, 3, true),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.9 })
   );
-  net.position.set(0, 2.82, 0.15); g.add(net);
+  net.position.set(0, 2.82, 0.15);
+  g.add(net);
 
   g.position.set(0, 0, z);
   if (flipped) g.rotation.y = Math.PI;
   scene.add(g);
 }
-buildHoop(-courtL / 2 - 0.5, false);
-buildHoop( courtL / 2 + 0.5, true);
+buildHoop(-courtL/2 - 0.5, false);
+buildHoop( courtL/2 + 0.5, true);
 
 // ============================================================
 // TRIBUNES
@@ -416,82 +404,42 @@ function createTribune(width) {
   const g = new THREE.Group();
   for (let i = 0; i < LEVELS; i++) {
     const step = new THREE.Mesh(new THREE.BoxGeometry(width, LEVEL_H, LEVEL_D), tribuneMat);
-    step.position.set(0, i * LEVEL_H + LEVEL_H / 2, i * LEVEL_D);
-    step.receiveShadow = true; step.castShadow = true;
+    step.position.set(0, i * LEVEL_H + LEVEL_H/2, i * LEVEL_D);
     g.add(step);
-
-    const seat = new THREE.Mesh(
-      new THREE.BoxGeometry(width * 0.94, 0.14, LEVEL_D * 0.7), seatMat
-    );
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(width * 0.94, 0.14, LEVEL_D * 0.7), seatMat);
     seat.position.set(0, i * LEVEL_H + LEVEL_H + 0.07, i * LEVEL_D);
-    seat.receiveShadow = true;
     g.add(seat);
   }
   return g;
 }
-
 const TRIBUNE_Z = courtL / 2 + 4;
 const TRIBUNE_X = courtW / 2 + 4;
-
 const tribN = createTribune(courtW + 8); tribN.position.set(0, 0,  TRIBUNE_Z); scene.add(tribN);
 const tribS = createTribune(courtW + 8); tribS.position.set(0, 0, -TRIBUNE_Z); tribS.rotation.y = Math.PI; scene.add(tribS);
-const tribW = createTribune(courtL + 8); tribW.position.set(-TRIBUNE_X, 0, 0); tribW.rotation.y = -Math.PI / 2; scene.add(tribW);
-const tribE = createTribune(courtL + 8); tribE.position.set( TRIBUNE_X, 0, 0); tribE.rotation.y =  Math.PI / 2; scene.add(tribE);
+const tribW = createTribune(courtL + 8); tribW.position.set(-TRIBUNE_X, 0, 0); tribW.rotation.y = -Math.PI/2; scene.add(tribW);
+const tribE = createTribune(courtL + 8); tribE.position.set( TRIBUNE_X, 0, 0); tribE.rotation.y =  Math.PI/2; scene.add(tribE);
 
 // ============================================================
-// SCOREBOARD (throttled)
+// SCORE HUD (di dalam stage)
 // ============================================================
-const sbCanvas = document.createElement('canvas');
-sbCanvas.width = 1024; sbCanvas.height = 256;
-const sbCtx = sbCanvas.getContext('2d');
-const sbTex = new THREE.CanvasTexture(sbCanvas);
-sbTex.colorSpace = THREE.SRGBColorSpace;
-
-const sbMat = new THREE.MeshBasicMaterial({ map: sbTex, toneMapped: false });
-const sbGeo = new THREE.PlaneGeometry(9, 2.25);
-const sbFront = new THREE.Mesh(sbGeo, sbMat);
-sbFront.position.set(0, 9, TRIBUNE_Z - 0.3);
-scene.add(sbFront);
-const sbBack = new THREE.Mesh(sbGeo, sbMat);
-sbBack.rotation.y = Math.PI;
-sbBack.position.set(0, 9, TRIBUNE_Z - 0.35);
-scene.add(sbBack);
-
 let homeScore = 0, awayScore = 0, gameSec = 10 * 60;
-let sbLastKey = '';
-function updateScoreBoard() {
+function drawHUD() {
   const m = String(Math.floor(gameSec / 60)).padStart(2, '0');
   const s = String(gameSec % 60).padStart(2, '0');
-  const key = `${homeScore}|${awayScore}|${m}${s}`;
-  if (key === sbLastKey) return;
-  sbLastKey = key;
-
-  sbCtx.fillStyle = '#0a0a12';
-  sbCtx.fillRect(0, 0, 1024, 256);
-  sbCtx.strokeStyle = '#1a2f5c'; sbCtx.lineWidth = 8;
-  sbCtx.strokeRect(6, 6, 1012, 244);
-
-  sbCtx.fillStyle = '#ffcc00';
-  sbCtx.font = 'bold 130px "Arial Black", Arial, sans-serif';
-  sbCtx.textAlign = 'center';
-  sbCtx.textBaseline = 'middle';
-  sbCtx.fillText(`${String(homeScore).padStart(2,'0')} : ${String(awayScore).padStart(2,'0')}`, 512, 118);
-
-  sbCtx.fillStyle = '#ff5555';
-  sbCtx.font = 'bold 52px Arial, sans-serif';
-  sbCtx.fillText(`${m}:${s}`, 512, 210);
-  sbTex.needsUpdate = true;
+  document.getElementById('hud-score').textContent =
+    `${String(homeScore).padStart(2,'0')} : ${String(awayScore).padStart(2,'0')}`;
+  document.getElementById('hud-time').textContent = `${m}:${s}`;
 }
-updateScoreBoard();
+drawHUD();
 setInterval(() => {
   if (gameSec > 0) gameSec--;
   if (Math.random() < 0.04) homeScore += 2;
   if (Math.random() < 0.04) awayScore += 2;
-  updateScoreBoard();
+  drawHUD();
 }, 1000);
 
 // ============================================================
-// PEOPLE — shared helpers
+// PEOPLE
 // ============================================================
 const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd7a8, roughness: 1 });
 const legMat  = new THREE.MeshStandardMaterial({ color: 0x5a5a5a, roughness: 1 });
@@ -504,7 +452,6 @@ function makeLimb(x, y, z, color, h = 0.45) {
     new THREE.MeshStandardMaterial({ color, roughness: 1 })
   );
   m.position.y = -h / 2;
-  m.castShadow = true;
   pivot.add(m);
   return pivot;
 }
@@ -515,15 +462,12 @@ function basePerson(shirtColor) {
     new THREE.BoxGeometry(0.45, 0.65, 0.3),
     new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 1 })
   );
-  body.position.y = 0.65; body.castShadow = true; g.add(body);
-
+  body.position.y = 0.65; g.add(body);
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), skinMat);
-  head.position.y = 1.15; head.castShadow = true; g.add(head);
-
+  head.position.y = 1.15; g.add(head);
   const legL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.35, 0.15), legMat);
   legL.position.set(-0.12, 0.17, 0); g.add(legL);
   const legR = legL.clone(); legR.position.x = 0.12; g.add(legR);
-
   return g;
 }
 
@@ -532,7 +476,6 @@ function basePerson(shirtColor) {
 // ============================================================
 const ROWS = 5, COLS = 12, SPX = 1.2;
 const supporters = [];
-
 const patternFS = [
   [0,1,1,1,1,0,0,1,1,1,1,0],
   [0,1,0,0,0,0,0,1,0,0,0,0],
@@ -540,22 +483,18 @@ const patternFS = [
   [0,1,0,0,0,0,0,0,0,0,1,0],
   [0,1,0,0,0,0,0,1,1,1,1,0],
 ];
-
 for (let r = 0; r < ROWS; r++) {
   for (let c = 0; c < COLS; c++) {
     const g = basePerson(0x111111);
     const armL = makeLimb(-0.28, 0.95, 0, 0x111111);
     const armR = makeLimb( 0.28, 0.95, 0, 0x111111);
     g.add(armL, armR);
-
     const baseX = (c - (COLS - 1) / 2) * SPX;
     const baseY = r * LEVEL_H + LEVEL_H + 0.1;
     const baseZ = TRIBUNE_Z + r * LEVEL_D - 0.3;
     g.position.set(baseX, baseY, baseZ);
-
     g.userData = {
-      armL, armR,
-      baseY, col: c, row: r,
+      armL, armR, baseY, col: c,
       phase: Math.random() * Math.PI * 2,
       inPattern: patternFS[ROWS - 1 - r][c] === 1,
     };
@@ -574,15 +513,13 @@ function buildCapo(x) {
   const armL = makeLimb(-0.28, 0.95, 0, 0xffffff);
   const armR = makeLimb( 0.28, 0.95, 0, 0xffffff);
   g.add(armL, armR);
-
   const mega = new THREE.Mesh(
-    new THREE.ConeGeometry(0.19, 0.35, 10),
-    new THREE.MeshStandardMaterial({ color: 0xffaa00, metalness: 0.3, roughness: 0.5 })
+    new THREE.ConeGeometry(0.2, 0.38, 8),
+    new THREE.MeshStandardMaterial({ color: 0xffaa00 })
   );
   mega.rotation.x = Math.PI / 2;
   mega.position.set(0, -0.42, 0.16);
   armR.add(mega);
-
   g.position.set(x, 0, FRONTLINE_Z);
   g.userData = { armL, armR };
   scene.add(g);
@@ -591,19 +528,16 @@ function buildCapo(x) {
 
 function buildDrummer(x) {
   const g = basePerson(0x111111);
-
   const drum = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.5, 0.5, 0.6, 14),
-    new THREE.MeshStandardMaterial({ color: 0x990000, roughness: 0.5 })
+    new THREE.CylinderGeometry(0.5, 0.5, 0.6, 10),
+    new THREE.MeshStandardMaterial({ color: 0x990000 })
   );
   drum.rotation.x = Math.PI / 2;
   drum.position.set(0, 0.62, 0.42);
-  drum.castShadow = true;
   g.add(drum);
-
   const skin = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.48, 0.48, 0.62, 14),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 })
+    new THREE.CylinderGeometry(0.48, 0.48, 0.62, 10),
+    new THREE.MeshStandardMaterial({ color: 0xffffff })
   );
   skin.rotation.x = Math.PI / 2;
   skin.position.set(0, 0.62, 0.43);
@@ -611,9 +545,8 @@ function buildDrummer(x) {
 
   const armL = makeLimb(-0.28, 0.95, 0, 0x111111);
   const armR = makeLimb( 0.28, 0.95, 0, 0x111111);
-
   const stickMat = new THREE.MeshStandardMaterial({ color: 0xdeb887 });
-  const stickGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.52, 6);
+  const stickGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.52, 5);
   for (const arm of [armL, armR]) {
     const stick = new THREE.Mesh(stickGeo, stickMat);
     stick.rotation.x = Math.PI / 2;
@@ -621,23 +554,21 @@ function buildDrummer(x) {
     arm.add(stick);
   }
   g.add(armL, armR);
-
   g.position.set(x, 0, FRONTLINE_Z);
   g.userData = { armL, armR };
   scene.add(g);
   return g;
 }
-
 const capo1 = buildCapo(-2);
 const capo2 = buildCapo( 2);
 const drummers = [-7, -3.5, 0, 3.5, 7].map(buildDrummer);
 
 // ============================================================
-// CONFETTI (pooled)
+// CONFETTI
 // ============================================================
-const confettiColors = [0xff2222, 0xffcc00, 0x1a3a8a, 0xffffff, 0xff6600, 0x00cc66];
-const confGeo = new THREE.PlaneGeometry(0.15, 0.25);
-const confMats = confettiColors.map(c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
+const confColors = [0xff2222, 0xffcc00, 0x1a3a8a, 0xffffff, 0xff6600, 0x00cc66];
+const confGeo  = new THREE.PlaneGeometry(0.22, 0.32);
+const confMats = confColors.map(c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
 const confetti = [];
 
 function spawnConfetti(count) {
@@ -648,9 +579,9 @@ function spawnConfetti(count) {
       11 + Math.random() * 4,
       TRIBUNE_Z - 1 + (Math.random() - 0.5) * 5
     );
-    p.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+    p.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, Math.random()*Math.PI);
     p.userData = {
-      vy: -1.6 - Math.random() * 2.2,
+      vy: -1.6 - Math.random()*2.2,
       vx: (Math.random() - 0.5) * 1.4,
       vz: (Math.random() - 0.5) * 1.4,
       rs: (Math.random() - 0.5) * 6,
@@ -667,133 +598,118 @@ function spawnConfetti(count) {
 let actx = null;
 function ensureAudio() {
   if (actx) return;
-  try { actx = new (window.AudioContext || window.webkitAudioContext)(); }
-  catch (e) { actx = null; }
+  try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   document.getElementById('hint').classList.add('gone');
 }
 addEventListener('pointerdown', ensureAudio, { once: true });
 addEventListener('keydown', ensureAudio, { once: true });
-setTimeout(() => document.getElementById('hint').classList.add('gone'), 5000);
+setTimeout(() => document.getElementById('hint').classList.add('gone'), 7000);
 
-function kick(vol = 0.12) {
+function kick(vol = 0.10) {
   if (!actx) return;
   const t0 = actx.currentTime;
-  const osc = actx.createOscillator();
-  const gain = actx.createGain();
-  osc.frequency.setValueAtTime(130, t0);
-  osc.frequency.exponentialRampToValueAtTime(45, t0 + 0.12);
-  gain.gain.setValueAtTime(vol, t0);
-  gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
-  osc.connect(gain).connect(actx.destination);
-  osc.start(t0);
-  osc.stop(t0 + 0.2);
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.setValueAtTime(130, t0);
+  o.frequency.exponentialRampToValueAtTime(45, t0 + 0.12);
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
+  o.connect(g).connect(actx.destination);
+  o.start(t0); o.stop(t0 + 0.2);
 }
 
 // ============================================================
 // CHOREOGRAPHY
 // ============================================================
 const PHASES = [
-  { name: 'IDLE',  dur: 2.0, energy: 0.0,  camR: 34, camY: 16 },
-  { name: 'WAVE',  dur: 4.0, energy: 1.0,  camR: 32, camY: 15 },
-  { name: 'FS',    dur: 4.5, energy: 1.0,  camR: 25, camY: 11 },
-  { name: 'FLAG',  dur: 3.0, energy: 0.85, camR: 30, camY: 13 },
-  { name: 'RESET', dur: 1.5, energy: 0.15, camR: 34, camY: 16 },
+  { name: 'IDLE',  dur: 2.0, energy: 0.0,  camR: 42, camY: 20 },
+  { name: 'WAVE',  dur: 4.0, energy: 1.0,  camR: 40, camY: 19 },
+  { name: 'FS',    dur: 4.5, energy: 1.0,  camR: 34, camY: 16 },
+  { name: 'FLAG',  dur: 3.0, energy: 0.85, camR: 38, camY: 17 },
+  { name: 'RESET', dur: 1.5, energy: 0.15, camR: 42, camY: 20 },
 ];
-
 let phaseIdx = 0, phaseTime = 0, energy = 0;
-let confettiSpawned = false, lastBeat = -1;
-
+let confSpawned = false, lastBeat = -1;
 const clock = new THREE.Clock();
-const camState = { r: 34, y: 16, angle: 0 };
+const camState = { r: 42, y: 20, angle: 0 };
 
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t  = clock.getElapsedTime();
 
-  // Phase machine
   phaseTime += dt;
   if (phaseTime > PHASES[phaseIdx].dur) {
     phaseTime = 0;
     phaseIdx = (phaseIdx + 1) % PHASES.length;
-    confettiSpawned = false;
+    confSpawned = false;
   }
-  const P = PHASES[phaseIdx];
-  const phase = P.name;
+  const P = PHASES[phaseIdx], phase = P.name;
   energy = smooth(energy, P.energy, 3, dt);
 
   // Supporters
-  const waveSpeed = 3.2, waveK = 0.55, armMax = 1.85;
+  const armMax = 1.85;
   for (const s of supporters) {
     const d = s.userData;
-    let targetY = d.baseY;
-    let targetArm = 0;
+    let ty = d.baseY, ta = 0;
     const idle = Math.sin(t * 1.6 + d.phase) * 0.02;
-
     if (phase === 'WAVE') {
-      const w = Math.sin(t * waveSpeed - d.col * waveK);
-      const jump = Math.max(0, w) * 0.35;
-      targetY = d.baseY + jump + idle;
-      targetArm = jump > 0.05 ? 1 : 0;
+      const w = Math.sin(t * 3.2 - d.col * 0.55);
+      const j = Math.max(0, w) * 0.35;
+      ty = d.baseY + j + idle;
+      ta = j > 0.05 ? 1 : 0;
     } else if (phase === 'FS') {
-      targetY = d.inPattern ? d.baseY + 0.55 : d.baseY - 0.35;
-      targetArm = d.inPattern ? 1 : 0;
+      ty = d.inPattern ? d.baseY + 0.55 : d.baseY - 0.35;
+      ta = d.inPattern ? 1 : 0;
     } else if (phase === 'FLAG') {
-      targetY = d.baseY + Math.sin(t * 4 + d.phase) * 0.09 + idle;
-      targetArm = 1;
+      ty = d.baseY + Math.sin(t * 4 + d.phase) * 0.09 + idle;
+      ta = 1;
     } else {
-      targetY = d.baseY + idle;
+      ty = d.baseY + idle;
     }
-
-    s.position.y = smooth(s.position.y, targetY, 9, dt);
-    d.armL.rotation.z = smooth(d.armL.rotation.z, -targetArm * armMax, 9, dt);
-    d.armR.rotation.z = smooth(d.armR.rotation.z,  targetArm * armMax, 9, dt);
+    s.position.y = smooth(s.position.y, ty, 9, dt);
+    d.armL.rotation.z = smooth(d.armL.rotation.z, -ta * armMax, 9, dt);
+    d.armR.rotation.z = smooth(d.armR.rotation.z,  ta * armMax, 9, dt);
   }
 
   // Capo
-  const capoWave = Math.sin(t * 3) * 0.35;
-  for (const [capo, sign] of [[capo1, -1], [capo2, 1]]) {
-    const { armL, armR } = capo.userData;
-    armL.rotation.z = smooth(armL.rotation.z, sign * -1.75, 6, dt);
-    armR.rotation.x = smooth(armR.rotation.x, -1.15 + capoWave * 0.35, 8, dt);
+  const cw = Math.sin(t * 3) * 0.35;
+  for (const [c, sign] of [[capo1, -1], [capo2, 1]]) {
+    c.userData.armL.rotation.z = smooth(c.userData.armL.rotation.z, sign * -1.75, 6, dt);
+    c.userData.armR.rotation.x = smooth(c.userData.armR.rotation.x, -1.15 + cw * 0.35, 8, dt);
   }
 
   // Drummers
   const hitSpeed = 12;
-  const p1 = Math.sin(t * hitSpeed);
-  const p2 = Math.sin(t * hitSpeed + Math.PI);
+  const p1 = Math.sin(t * hitSpeed), p2 = Math.sin(t * hitSpeed + Math.PI);
   for (const dr of drummers) {
     dr.userData.armL.rotation.x = -Math.max(0, p1) * 1.35;
     dr.userData.armR.rotation.x = -Math.max(0, p2) * 1.35;
   }
 
-  // Audio kick synced
+  // Audio kick
   if ((phase === 'FS' || phase === 'FLAG') && actx) {
     const beat = Math.floor(t * hitSpeed / Math.PI);
     if (beat !== lastBeat) { kick(0.10 * energy); lastBeat = beat; }
   }
 
   // Confetti
-  if (phase === 'FS' && !confettiSpawned) {
-    spawnConfetti(isMobile ? 80 : 180);
-    confettiSpawned = true;
+  if (phase === 'FS' && !confSpawned) {
+    spawnConfetti(120);
+    confSpawned = true;
   }
   for (let i = confetti.length - 1; i >= 0; i--) {
     const p = confetti[i];
     p.position.y += p.userData.vy * dt * 1.6;
-    p.position.x += (p.userData.vx + Math.sin(t * 2 + p.userData.phase) * 0.5) * dt;
+    p.position.x += (p.userData.vx + Math.sin(t*2 + p.userData.phase) * 0.5) * dt;
     p.position.z += p.userData.vz * dt;
     p.rotation.x += p.userData.rs * dt;
     p.rotation.y += p.userData.rs * dt * 0.7;
     p.rotation.z += p.userData.rs * dt * 0.4;
-    if (p.position.y < -1) {
-      scene.remove(p);
-      confetti.splice(i, 1);
-    }
+    if (p.position.y < -1) { scene.remove(p); confetti.splice(i, 1); }
   }
 
   // Spotlights
   for (let i = 0; i < spots.length; i++) {
-    const pulse = 1.8 + Math.sin(t * 2.5 + i * Math.PI / 2) * 0.8;
+    const pulse = 1.8 + Math.sin(t * 2.5 + i * Math.PI/2) * 0.8;
     spots[i].intensity = lerp(spots[i].intensity, pulse * (0.6 + energy * 0.6), 0.08);
   }
 
@@ -808,23 +724,49 @@ function animate() {
     camState.y + Math.cos(t * 43) * shake,
     Math.cos(camState.angle) * camState.r
   );
-  camera.lookAt(0, 5, TRIBUNE_Z * 0.6);
+  camera.lookAt(0, 6, 5);
 
-  // Render
-  if (composer) composer.render();
-  else renderer.render(scene, camera);
+  renderer.render(scene, camera);
 }
 
-// Start!
 document.getElementById('loading').classList.add('hide');
 renderer.setAnimationLoop(animate);
 
-// Resize
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  composer?.setSize(innerWidth, innerHeight);
+// ============================================================
+// KEYBOARD: S = screenshot 270x480 · P = toggle pixel
+// ============================================================
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+
+  if (k === 's') {
+    renderer.render(scene, camera);
+    const url = renderer.domElement.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `koreo-dbl-${Date.now()}.png`;
+    a.click();
+  }
+
+  if (k === 'p') {
+    // Toggle: pixel 270x480 ↔ full native
+    const pixelNow = renderer.domElement.dataset.pixel !== '0';
+    if (pixelNow) {
+      renderer.domElement.dataset.pixel = '0';
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.setSize(stage.clientWidth, stage.clientHeight, false);
+      renderer.domElement.style.imageRendering = 'auto';
+      camera.aspect = stage.clientWidth / stage.clientHeight;
+      camera.fov = 50;
+    } else {
+      renderer.domElement.dataset.pixel = '1';
+      renderer.setPixelRatio(1);
+      renderer.setSize(RW, RH, false);
+      renderer.domElement.style.imageRendering = 'pixelated';
+      camera.aspect = RW / RH;
+      camera.fov = FOV;
+    }
+    camera.updateProjectionMatrix();
+  }
 });
 </script>
 </body>
