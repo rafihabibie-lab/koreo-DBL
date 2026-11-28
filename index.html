@@ -2,964 +2,830 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Formasi Supporter · Presentasi Latihan</title>
-<meta name="theme-color" content="#0a0f1e">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230a0f1e'/%3E%3Cpolygon points='32,8 38,26 58,26 42,38 48,56 32,44 16,56 22,38 6,26 26,26' fill='%23ffcc00'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<!-- ============ SEO & SOCIAL ============ -->
+<title>Arena Basket · Three.js Choreography</title>
+<meta name="description" content="Animasi 3D arena basket dengan koreografi supporter, drummer, capo, dan confetti. Dibuat dengan Three.js.">
+<meta name="author" content="Three.js Arena">
+
+<meta property="og:type"         content="website">
+<meta property="og:title"        content="Arena Basket · Three.js">
+<meta property="og:description"  content="Arena basket 3D dengan koreografi supporter lengkap.">
+<meta name="twitter:card"        content="player">
+<meta name="theme-color"         content="#0a0a1a">
+
+<!-- ============ INLINE FAVICON ============ -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23c68642'/%3E%3Cpath d='M2 32h60M32 2v60' stroke='%23000' stroke-width='2' fill='none'/%3E%3Ccircle cx='32' cy='32' r='12' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
 
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; }
   html, body {
-    width: 100%; height: 100%; overflow: hidden;
-    background: #050812; color: #e8eaf0;
-    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  #app {
-    display: flex; flex-direction: column;
-    width: 100vw; height: 100vh;
-  }
-
-  /* ============ GRID 2×2 ============ */
-  #grid {
-    flex: 1;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 2px;
-    background: #000;
-    position: relative;
-  }
-
-  /* Canvas behind everything */
-  #grid canvas {
-    position: absolute; inset: 0;
-    width: 100% !important;
-    height: 100% !important;
-    display: block;
-    z-index: 0;
-  }
-
-  .viewport {
-    position: relative;
+    margin: 0; padding: 0;
     overflow: hidden;
-    pointer-events: none;
-    z-index: 1;
-  }
-
-  .viewport .label {
-    position: absolute;
-    top: 10px; left: 12px;
-    font-size: 10px;
-    letter-spacing: 2.5px;
-    text-transform: uppercase;
-    color: rgba(255,255,255,.35);
-    background: rgba(0,0,0,.5);
-    padding: 4px 10px;
-    border-radius: 3px;
-    border: 1px solid rgba(255,255,255,.06);
-    font-weight: 600;
-  }
-
-  /* ============ INFO PANEL ============ */
-  .info-panel {
-    background: linear-gradient(135deg, #0d1524 0%, #141b2e 100%);
-    border-left: 1px solid #1e2a44;
-    border-top: 1px solid #1e2a44;
-    padding: 18px 20px;
-    overflow-y: auto;
-    pointer-events: auto;
-    display: flex; flex-direction: column;
-    gap: 14px;
-    z-index: 2;
-  }
-
-  .info-panel::-webkit-scrollbar { width: 4px; }
-  .info-panel::-webkit-scrollbar-thumb { background: #2a3a5a; }
-
-  .info-section {
-    padding-bottom: 12px;
-    border-bottom: 1px solid rgba(255,255,255,.05);
-  }
-  .info-section:last-child { border-bottom: none; padding-bottom: 0; }
-
-  .info-title {
-    font-size: 9px;
-    letter-spacing: 3px;
-    text-transform: uppercase;
-    color: rgba(255,255,255,.35);
-    font-weight: 700;
-    margin-bottom: 8px;
-  }
-
-  .formation-name {
-    font-size: 22px;
-    font-weight: 800;
-    letter-spacing: 3px;
-    color: #ffcc00;
-    margin-bottom: 4px;
-    text-shadow: 0 0 20px rgba(255,204,0,.4);
-  }
-
-  .formation-desc {
-    font-size: 12px;
-    color: rgba(255,255,255,.55);
-    line-height: 1.4;
-  }
-
-  .info-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 5px 0;
-    font-size: 12px;
-  }
-  .info-row .k { color: rgba(255,255,255,.5); }
-  .info-row .v {
-    color: #e8eaf0;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-  .info-row .v.accent { color: #ffcc00; }
-
-  .legend-item {
-    display: flex; align-items: center;
-    gap: 8px;
-    padding: 4px 0;
-    font-size: 11px;
-    color: rgba(255,255,255,.7);
-  }
-  .swatch {
-    width: 14px; height: 14px;
-    border-radius: 2px;
-    flex-shrink: 0;
-    border: 1px solid rgba(255,255,255,.15);
-  }
-  .swatch.star {
-    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-    background: #ffcc00;
-    border: none;
-  }
-
-  /* ============ TIMELINE ============ */
-  #timeline {
-    height: 64px;
-    background: #080d1a;
-    border-top: 1px solid #1e2a44;
-    display: flex; align-items: center;
-    gap: 16px;
-    padding: 0 20px;
-    z-index: 10;
-    flex-shrink: 0;
-  }
-
-  #play-btn {
-    width: 40px; height: 40px;
-    border-radius: 50%;
-    background: #ffcc00;
-    border: none;
-    color: #000;
-    font-size: 18px;
-    font-weight: 900;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    transition: transform .15s, box-shadow .15s;
-    flex-shrink: 0;
-  }
-  #play-btn:hover {
-    transform: scale(1.08);
-    box-shadow: 0 0 20px rgba(255,204,0,.5);
-  }
-  #play-btn.paused { background: #ff6600; }
-
-  #scrubber-wrap {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  #scrubber {
-    width: 100%;
-    height: 6px;
-    -webkit-appearance: none;
-    appearance: none;
-    background: #1a2540;
-    border-radius: 3px;
-    outline: none;
-    cursor: pointer;
-    position: relative;
-  }
-  #scrubber::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 16px; height: 16px;
-    border-radius: 50%;
-    background: #ffcc00;
-    border: 2px solid #000;
-    cursor: pointer;
-    box-shadow: 0 0 10px rgba(255,204,0,.6);
-  }
-  #scrubber::-moz-range-thumb {
-    width: 14px; height: 14px;
-    border-radius: 50%;
-    background: #ffcc00;
-    border: 2px solid #000;
-    cursor: pointer;
-  }
-
-  #scrub-marks {
-    display: flex;
-    justify-content: space-between;
-    font-size: 9px;
-    color: rgba(255,255,255,.3);
-    letter-spacing: 1px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .time-display {
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    color: #ffcc00;
-    font-weight: 700;
-    letter-spacing: 1px;
-    min-width: 100px;
-    text-align: center;
-  }
-
-  .formation-btns {
-    display: flex;
-    gap: 6px;
-    flex-shrink: 0;
-  }
-  .formation-btns button {
-    padding: 8px 12px;
-    background: #141b2e;
-    border: 1px solid #2a3a5a;
-    color: rgba(255,255,255,.7);
-    font-size: 10px;
-    letter-spacing: 1.5px;
-    font-weight: 700;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: all .15s;
-    white-space: nowrap;
-  }
-  .formation-btns button:hover {
-    background: #1e2a44;
+    background: #0a0a1a;
     color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
   }
-  .formation-btns button.active {
-    background: #ffcc00;
-    border-color: #ffcc00;
-    color: #000;
+  canvas { display: block; touch-action: none; }
+
+  /* ============ LOADING OVERLAY ============ */
+  #loading {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, #151528 0%, #0a0a1a 100%);
+    z-index: 1000;
+    transition: opacity .8s ease;
+  }
+  #loading.hide { opacity: 0; pointer-events: none; }
+  .ball {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ff8c42, #c68642);
+    position: relative;
+    animation: bounce 1.2s cubic-bezier(.5,0,.5,1) infinite;
+    box-shadow: 0 0 30px rgba(255,140,66,.4);
+  }
+  .ball::before, .ball::after {
+    content: ''; position: absolute;
+    background: #2a1a05;
+  }
+  .ball::before {
+    inset: 0;
+    border-radius: 50%;
+    background:
+      linear-gradient(90deg, transparent 47%, #2a1a05 47%, #2a1a05 53%, transparent 53%),
+      linear-gradient(0deg,  transparent 47%, #2a1a05 47%, #2a1a05 53%, transparent 53%);
+    opacity: .7;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(-14px) scaleY(1); }
+    50%      { transform: translateY(14px)  scaleY(.85); }
+  }
+  #loading p {
+    margin-top: 28px;
+    color: rgba(255,255,255,.6);
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
   }
 
-  #speed {
-    background: #141b2e;
-    border: 1px solid #2a3a5a;
-    color: rgba(255,255,255,.7);
-    padding: 8px 10px;
-    border-radius: 4px;
+  /* ============ HINT ============ */
+  #hint {
+    position: fixed;
+    bottom: 20px; left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,.5);
     font-size: 11px;
-    cursor: pointer;
-    flex-shrink: 0;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 8px 16px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 20px;
+    background: rgba(0,0,0,.3);
+    backdrop-filter: blur(8px);
+    pointer-events: none;
+    user-select: none;
+    transition: opacity .8s;
+    z-index: 10;
   }
+  #hint.gone { opacity: 0; }
 
-  /* ============ MOBILE ============ */
-  @media (max-width: 768px) {
-    #grid { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
-    #timeline { height: 56px; gap: 8px; padding: 0 10px; }
-    .formation-btns button { padding: 6px 8px; font-size: 9px; }
-    .time-display { font-size: 10px; min-width: 70px; }
-    .info-panel { padding: 10px 12px; gap: 8px; }
-    .formation-name { font-size: 16px; }
-    .info-row { font-size: 11px; }
+  /* ============ ERROR ============ */
+  #error {
+    position: fixed; inset: 0;
+    display: none;
+    align-items: center; justify-content: center;
+    background: #0a0a1a;
+    padding: 24px;
+    text-align: center;
+    z-index: 2000;
   }
+  #error.show { display: flex; }
+  #error .box {
+    max-width: 420px;
+    padding: 32px;
+    border: 1px solid rgba(255,80,80,.3);
+    border-radius: 12px;
+    background: rgba(40,10,10,.4);
+  }
+  #error h1 { color: #ff6666; font-size: 18px; margin: 0 0 12px; }
+  #error p  { color: rgba(255,255,255,.7); font-size: 13px; line-height: 1.6; margin: 0; }
 </style>
 </head>
 <body>
 
-<div id="app">
-  <div id="grid">
-    <div class="viewport" id="v-iso">
-      <div class="label">ISOMETRIC · 3D</div>
-    </div>
-    <div class="viewport" id="v-top">
-      <div class="label">TOP-DOWN · Formasi</div>
-    </div>
-    <div class="viewport" id="v-front">
-      <div class="label">FRONT · POV Penonton</div>
-    </div>
-    <div class="viewport info-panel" id="v-info">
-      <div class="info-section">
-        <div class="info-title">Formasi Aktif</div>
-        <div class="formation-name" id="ui-name">WAVE</div>
-        <div class="formation-desc" id="ui-desc">Gelombang dari depan ke belakang</div>
-      </div>
+<!-- ============ LOADING ============ -->
+<div id="loading">
+  <div class="ball"></div>
+  <p>Memuat arena…</p>
+</div>
 
-      <div class="info-section">
-        <div class="info-title">Komposisi</div>
-        <div class="info-row"><span class="k">Supporter</span><span class="v">150</span></div>
-        <div class="info-row"><span class="k">Grid</span><span class="v">10 × 15</span></div>
-        <div class="info-row"><span class="k">Perkusi</span><span class="v">5</span></div>
-        <div class="info-row"><span class="k">Capo</span><span class="v">2</span></div>
-        <div class="info-row"><span class="k">Karton</span><span class="v accent">150 bintang</span></div>
-      </div>
+<!-- ============ HINT ============ -->
+<div id="hint">Klik untuk audio</div>
 
-      <div class="info-section">
-        <div class="info-title">Status</div>
-        <div class="info-row"><span class="k">Formasi</span><span class="v" id="ui-idx">1 / 3</span></div>
-        <div class="info-row"><span class="k">Fase</span><span class="v" id="ui-phase">Hold</span></div>
-        <div class="info-row"><span class="k">Waktu</span><span class="v" id="ui-time">0.0s</span></div>
-      </div>
-
-      <div class="info-section">
-        <div class="info-title">Legenda</div>
-        <div class="legend-item"><span class="swatch star"></span>Karton bintang kuning (aktif)</div>
-        <div class="legend-item"><span class="swatch" style="background:#111"></span>Kaos hitam</div>
-        <div class="legend-item"><span class="swatch" style="background:#888"></span>Celana abu-abu SMA</div>
-        <div class="legend-item"><span class="swatch" style="background:#cc0000"></span>Slayer merah (lengan kanan)</div>
-      </div>
-    </div>
-  </div>
-
-  <div id="timeline">
-    <button id="play-btn" title="Play / Pause">▶</button>
-    <div id="scrubber-wrap">
-      <input type="range" id="scrubber" min="0" max="18" step="0.02" value="0">
-      <div id="scrub-marks">
-        <span>0s</span><span>6s</span><span>12s</span><span>18s</span>
-      </div>
-    </div>
-    <div class="time-display" id="time-display">0.0 / 18.0s</div>
-    <div class="formation-btns">
-      <button data-fi="0" class="active">1 · WAVE</button>
-      <button data-fi="1">2 · SMA</button>
-      <button data-fi="2">3 · BINTANG</button>
-    </div>
-    <select id="speed">
-      <option value="0.5">0.5×</option>
-      <option value="1" selected>1×</option>
-      <option value="2">2×</option>
-    </select>
+<!-- ============ ERROR OVERLAY ============ -->
+<div id="error">
+  <div class="box">
+    <h1>⚠ Browser Tidak Didukung</h1>
+    <p id="error-msg">Butuh WebGL2 dan browser modern (Chrome, Edge, Firefox, atau Safari 16.4+).</p>
   </div>
 </div>
 
+<!-- ============ IMPORTMAP ============ -->
 <script type="importmap">
 {
   "imports": {
-    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
   }
 }
 </script>
 
+<!-- ============ MAIN ============ -->
 <script type="module">
+// ============================================================
+// SAFE BOOT — tampilkan error UI jika gagal
+// ============================================================
+const errorEl = document.getElementById('error');
+const errorMsg = document.getElementById('error-msg');
+function showError(msg) {
+  errorMsg.textContent = msg;
+  errorEl.classList.add('show');
+  document.getElementById('loading').classList.add('hide');
+}
+
+window.addEventListener('error', e => {
+  if (e.message && !errorEl.classList.contains('show')) showError(e.message);
+});
+
+// Cek WebGL2
+(function checkWebGL() {
+  const test = document.createElement('canvas');
+  if (!test.getContext('webgl2')) {
+    showError('WebGL2 tidak tersedia. Aktifkan hardware acceleration di browser Anda.');
+    return;
+  }
+})();
+
+// ============================================================
+// IMPORT
+// ============================================================
 import * as THREE from 'three';
 
 // ============================================================
-// CONSTANTS
+// UTILITIES
 // ============================================================
-const ROWS = 10, COLS = 15;
-const TOTAL = ROWS * COLS; // 150
-const LEVEL_H = 0.6;
-const LEVEL_D = 1.1;
-const COL_SPACING = 1.0;
-const TRIBUNE_Z = 18;
-const FRONTLINE_Z = TRIBUNE_Z - (ROWS * LEVEL_D) / 2 - 2;
-
-// Formation durations (detik)
-const FORM_DUR = 6;
-const TOTAL_DUR = FORM_DUR * 3; // 18s
-
-const lerp = (a,b,t) => a + (b-a)*t;
-const smoothStep = (t) => { t = Math.max(0, Math.min(1, t)); return t*t*(3-2*t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (cur, tgt, k, dt) => lerp(cur, tgt, 1 - Math.exp(-k * dt));
+const isMobile = matchMedia('(pointer:coarse)').matches
+              || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 
 // ============================================================
-// FORMATION MASKS (10 rows × 15 cols)
-// ============================================================
-
-// WAVE — semua aktif
-const MASK_WAVE = Array.from({length: ROWS}, () => Array(COLS).fill(1));
-
-// SMA — 3 huruf chunky
-const MASK_SMA = [
-  [0,1,1,1,1, 1,0,0,0,1, 0,1,1,1,0], // S M A  — 5 wide each
-  [1,1,1,1,0, 1,1,0,1,1, 1,0,0,0,1],
-  [1,1,0,0,0, 1,1,0,1,1, 1,0,0,0,1],
-  [1,1,0,0,0, 1,0,1,0,1, 1,0,0,0,1],
-  [0,1,1,1,0, 1,0,1,0,1, 1,1,1,1,1],
-  [0,0,1,1,1, 1,0,0,0,1, 1,0,0,0,1],
-  [0,0,0,1,1, 1,0,0,0,1, 1,0,0,0,1],
-  [0,0,0,1,1, 1,0,0,0,1, 1,0,0,0,1],
-  [1,1,1,1,0, 1,0,0,0,1, 1,0,0,0,1],
-  [0,1,1,1,0, 1,0,0,0,1, 1,0,0,0,1],
-];
-
-// BINTANG — 5 titik
-const MASK_STAR = [
-  [0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],
-  [0,0,0,0,0,0,1,1,1,0,0,0,0,0,0],
-  [0,0,0,0,0,1,1,1,1,1,0,0,0,0,0],
-  [0,0,0,0,1,1,1,1,1,1,1,0,0,0,0],
-  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
-  [0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],
-  [0,0,1,1,1,0,0,0,0,0,1,1,1,0,0],
-  [0,1,1,0,0,0,0,0,0,0,0,0,1,1,0],
-];
-
-const FORMATIONS = [
-  { name: 'WAVE',     desc: 'Gelombang bergulir dari depan ke belakang', mask: MASK_WAVE, cardboard: false },
-  { name: 'SMA',      desc: 'Membentuk tulisan SMA — karton kuning diangkat', mask: MASK_SMA,  cardboard: true },
-  { name: 'BINTANG',  desc: 'Membentuk bintang — klimaks koreografi', mask: MASK_STAR, cardboard: true },
-];
-
-// ============================================================
-// RENDERER
-// ============================================================
-const renderer = new THREE.WebGLRenderer({
-  antialias: true,
-  powerPreference: 'high-performance',
-  alpha: false,
-});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.1;
-renderer.shadowMap.enabled = false;
-
-// Insert canvas into grid (behind viewports)
-const grid = document.getElementById('grid');
-grid.insertBefore(renderer.domElement, grid.firstChild);
-
-// ============================================================
-// SCENE
+// SCENE / CAMERA / RENDERER
 // ============================================================
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x05080f);
-scene.fog = new THREE.Fog(0x05080f, 50, 100);
+scene.background = new THREE.Color(0x0a0a1a);
+scene.fog = new THREE.Fog(0x0a0a1a, 45, 110);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 250);
+camera.position.set(0, 16, 36);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: !isMobile,
+  powerPreference: 'high-performance'
+});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+
+// ---------- Bloom (desktop only) ----------
+let composer = null;
+if (!isMobile) {
+  try {
+    const { EffectComposer }  = await import('three/addons/postprocessing/EffectComposer.js');
+    const { RenderPass }      = await import('three/addons/postprocessing/RenderPass.js');
+    const { UnrealBloomPass } = await import('three/addons/postprocessing/UnrealBloomPass.js');
+    const { OutputPass }      = await import('three/addons/postprocessing/OutputPass.js');
+
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(
+      new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.5, 0.85
+    ));
+    composer.addPass(new OutputPass());
+  } catch (e) {
+    console.warn('[arena] Bloom disabled:', e);
+  }
+}
 
 // ============================================================
 // LIGHTS
 // ============================================================
-scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+scene.add(new THREE.AmbientLight(0xffffff, 0.45));
 
-const key = new THREE.DirectionalLight(0xfff4e0, 1.3);
-key.position.set(15, 25, 10);
-scene.add(key);
-
-const fill = new THREE.DirectionalLight(0x88aaff, 0.5);
-fill.position.set(-15, 15, -10);
-scene.add(fill);
-
-const rim = new THREE.DirectionalLight(0xffaa66, 0.4);
-rim.position.set(0, 5, 25);
-scene.add(rim);
-
-// Spotlights (static)
-const spotColors = [0xff3333, 0xffcc00, 0x2a55c8, 0xffffff];
-spotColors.forEach((c, i) => {
-  const sp = new THREE.SpotLight(c, 1.2, 60, Math.PI/5, 0.7, 1.4);
-  sp.position.set(-20 + i*13, 20, -8);
-  sp.target.position.set(0, 4, TRIBUNE_Z);
-  scene.add(sp, sp.target);
+const sun = new THREE.DirectionalLight(0xfff4e0, 1.6);
+sun.position.set(14, 30, 12);
+sun.castShadow = true;
+sun.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
+Object.assign(sun.shadow.camera, {
+  left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 70
 });
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+const spotColors = [0xff2222, 0xffcc00, 0x2a55c8, 0xffffff];
+const spots = [];
+for (let i = 0; i < 4; i++) {
+  const sp = new THREE.SpotLight(spotColors[i], 2.2, 80, Math.PI / 6.5, 0.55, 1.2);
+  sp.position.set(-18 + i * 12, 26, -12);
+  sp.target.position.set(0, 3, 8);
+  scene.add(sp, sp.target);
+  spots.push(sp);
+}
 
 // ============================================================
-// COURT (simple)
+// TEXTURE — wood grain (procedural, one-time)
 // ============================================================
+function makeWoodTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const x = c.getContext('2d');
+  x.fillStyle = '#c68642';
+  x.fillRect(0, 0, 512, 512);
+
+  for (let i = 0; i < 180; i++) {
+    x.strokeStyle = `rgba(90,50,20,${0.04 + Math.random() * 0.09})`;
+    x.lineWidth = 0.4 + Math.random() * 1.6;
+    x.beginPath();
+    const y = Math.random() * 512;
+    x.moveTo(0, y);
+    for (let px = 20; px <= 512; px += 20) {
+      x.lineTo(px, y + Math.sin(px * 0.025 + i) * 3 + Math.sin(px * 0.008 + i * 2) * 2);
+    }
+    x.stroke();
+  }
+  x.strokeStyle = 'rgba(60,30,10,0.35)';
+  x.lineWidth = 2;
+  for (let i = 1; i < 8; i++) {
+    const y = i * 64;
+    x.beginPath(); x.moveTo(0, y); x.lineTo(512, y); x.stroke();
+  }
+
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 5);
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// ============================================================
+// COURT
+// ============================================================
+const courtW = 15, courtL = 28;
+
 const court = new THREE.Mesh(
-  new THREE.PlaneGeometry(15, 28),
-  new THREE.MeshStandardMaterial({ color: 0xb8834a, roughness: 0.95 })
+  new THREE.PlaneGeometry(courtW, courtL),
+  new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.85 })
 );
-court.rotation.x = -Math.PI/2;
-court.position.z = -4;
+court.rotation.x = -Math.PI / 2;
+court.receiveShadow = true;
 scene.add(court);
 
-// Court lines (subtle)
-const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 });
-function courtLine(x1, z1, x2, z2, w = 0.08) {
-  const dx = x2-x1, dz = z2-z1, len = Math.hypot(dx, dz);
-  if (len < 0.01) return;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(len, w), lineMat);
-  m.rotation.x = -Math.PI/2;
-  m.rotation.z = -Math.atan2(dz, dx);
-  m.position.set((x1+x2)/2, 0.01, (z1+z2)/2 - 4);
-  scene.add(m);
-}
-courtLine(-7.5, -14, 7.5, -14);
-courtLine(-7.5,  14, 7.5,  14);
-courtLine(-7.5, -14, -7.5, 14);
-courtLine( 7.5, -14,  7.5, 14);
-courtLine(-7.5,   0,  7.5,  0);
-
-// ============================================================
-// TRIBUNE (10 baris tangga)
-// ============================================================
-const tribuneMat = new THREE.MeshStandardMaterial({ color: 0x242a3a, roughness: 1 });
-const seatMat    = new THREE.MeshStandardMaterial({ color: 0x6b1a1a, roughness: 0.9 });
-
-const tribuneWidth = COLS * COL_SPACING + 1.5;
-for (let i = 0; i < ROWS; i++) {
-  const step = new THREE.Mesh(
-    new THREE.BoxGeometry(tribuneWidth, LEVEL_H, LEVEL_D),
-    tribuneMat
-  );
-  step.position.set(0, i * LEVEL_H + LEVEL_H/2, TRIBUNE_Z + i * LEVEL_D - (ROWS * LEVEL_D) / 2);
-  scene.add(step);
-
-  const seat = new THREE.Mesh(
-    new THREE.BoxGeometry(tribuneWidth * 0.95, 0.08, LEVEL_D * 0.6),
-    seatMat
-  );
-  seat.position.set(0, i * LEVEL_H + LEVEL_H + 0.04, TRIBUNE_Z + i * LEVEL_D - (ROWS * LEVEL_D) / 2);
-  scene.add(seat);
-}
-
-// ============================================================
-// UNIFORM MATERIALS (shared)
-// ============================================================
-const shirtMat    = new THREE.MeshStandardMaterial({ color: 0x0f0f0f, roughness: 1 });
-const pantsMat    = new THREE.MeshStandardMaterial({ color: 0x8a8a8a, roughness: 1 });
-const skinMat     = new THREE.MeshStandardMaterial({ color: 0xf0c090, roughness: 1 });
-const slayerMat   = new THREE.MeshStandardMaterial({ color: 0xcc0000, roughness: 0.9 });
-const cardMat     = new THREE.MeshStandardMaterial({
-  color: 0xffcc00,
-  emissive: 0x443300,
-  emissiveIntensity: 0.4,
-  roughness: 0.7,
-  side: THREE.DoubleSide,
+// Painted areas
+const paintMat = new THREE.MeshStandardMaterial({
+  color: 0x1f3a6b, roughness: 0.9, transparent: true, opacity: 0.75
 });
-
-// Shared geometries
-const bodyGeo   = new THREE.BoxGeometry(0.42, 0.6, 0.26);
-const headGeo   = new THREE.BoxGeometry(0.32, 0.32, 0.32);
-const legGeo    = new THREE.BoxGeometry(0.14, 0.34, 0.14);
-const armGeo    = new THREE.BoxGeometry(0.11, 0.42, 0.11);
-const slayerGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.06, 8);
-
-// Star cardboard geometry (built once, reused)
-function buildStarGeometry() {
-  const shape = new THREE.Shape();
-  const spikes = 5, outerR = 0.28, innerR = 0.12;
-  for (let i = 0; i < spikes * 2; i++) {
-    const r = i % 2 === 0 ? outerR : innerR;
-    const a = (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
-    const x = Math.cos(a) * r, y = Math.sin(a) * r;
-    if (i === 0) shape.moveTo(x, y);
-    else shape.lineTo(x, y);
-  }
-  shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.02, bevelEnabled: false });
-  geo.center();
-  return geo;
+for (const dir of [1, -1]) {
+  const paint = new THREE.Mesh(new THREE.PlaneGeometry(4.9, 5.8), paintMat);
+  paint.rotation.x = -Math.PI / 2;
+  paint.position.set(0, 0.01, dir * (courtL / 2 - 2.9));
+  scene.add(paint);
 }
-const starGeo = buildStarGeometry();
+
+// Thick court lines
+const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+function addLine(x1, z1, x2, z2, w = 0.1) {
+  const dx = x2 - x1, dz = z2 - z1;
+  const len = Math.hypot(dx, dz);
+  if (len < 0.001) return;
+  const nx = dx / len, nz = dz / len;
+  const px = -nz, pz = nx;
+  const h = w / 2;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([
+    x1 + px * h, 0.025, z1 + pz * h,  x2 + px * h, 0.025, z2 + pz * h,  x2 - px * h, 0.025, z2 - pz * h,
+    x1 + px * h, 0.025, z1 + pz * h,  x2 - px * h, 0.025, z2 - pz * h,  x1 - px * h, 0.025, z1 - pz * h,
+  ], 3));
+  scene.add(new THREE.Mesh(geo, lineMat));
+}
+
+addLine(-courtW/2, -courtL/2,  courtW/2, -courtL/2);
+addLine(-courtW/2,  courtL/2,  courtW/2,  courtL/2);
+addLine(-courtW/2, -courtL/2, -courtW/2,  courtL/2);
+addLine( courtW/2, -courtL/2,  courtW/2,  courtL/2);
+addLine(-courtW/2, 0, courtW/2, 0);
+
+// Center circle
+const centerCircle = new THREE.Mesh(
+  new THREE.RingGeometry(2.0, 2.15, 64),
+  new THREE.MeshBasicMaterial({ color: 0xff0000, side: THREE.DoubleSide })
+);
+centerCircle.rotation.x = -Math.PI / 2;
+centerCircle.position.y = 0.025;
+scene.add(centerCircle);
+
+// Court half details
+function drawCourtHalf(cz, dir) {
+  const paintW = 4.9, paintL = 5.8;
+  const zEnd = cz + dir * paintL;
+  addLine(-paintW/2, cz, -paintW/2, zEnd);
+  addLine( paintW/2, cz,  paintW/2, zEnd);
+  addLine(-paintW/2, zEnd, paintW/2, zEnd);
+
+  const ft = new THREE.Mesh(
+    new THREE.RingGeometry(1.8, 1.95, 40, 1, dir === 1 ? Math.PI : 0, Math.PI),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+  );
+  ft.rotation.x = -Math.PI / 2;
+  ft.position.set(0, 0.025, zEnd);
+  scene.add(ft);
+
+  const pts = [];
+  for (let a = 0; a <= Math.PI; a += 0.04) {
+    pts.push(new THREE.Vector3(Math.cos(a) * 6.7, 0.025, cz + Math.sin(a) * 6.7 * dir));
+  }
+  scene.add(new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color: 0xffffff })
+  ));
+}
+drawCourtHalf(-courtL / 2, 1);
+drawCourtHalf( courtL / 2, -1);
 
 // ============================================================
-// BUILD PERSON
+// HOOPS
 // ============================================================
-function makePerson({ shirtColor, withStar, withSlayer }) {
+function buildHoop(z, flipped) {
   const g = new THREE.Group();
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.7, roughness: 0.4 });
 
-  // Body
-  const body = new THREE.Mesh(bodyGeo, shirtColor ? new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 1 }) : shirtMat);
-  body.position.y = 0.62;
-  g.add(body);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 4, 10), poleMat);
+  pole.position.set(0, 2, -1.5); pole.castShadow = true; g.add(pole);
 
-  // Head
-  const head = new THREE.Mesh(headGeo, skinMat);
-  head.position.y = 1.08;
-  g.add(head);
+  const board = new THREE.Mesh(
+    new THREE.BoxGeometry(2.2, 1.4, 0.1),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 })
+  );
+  board.position.set(0, 3.5, -0.5); board.castShadow = true; g.add(board);
 
-  // Legs (gray SMA pants)
-  const legL = new THREE.Mesh(legGeo, pantsMat);
-  legL.position.set(-0.11, 0.17, 0);
-  g.add(legL);
-  const legR = new THREE.Mesh(legGeo, pantsMat);
-  legR.position.set( 0.11, 0.17, 0);
-  g.add(legR);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.35, 0.04, 10, 24),
+    new THREE.MeshStandardMaterial({ color: 0xff6600, metalness: 0.3, roughness: 0.5 })
+  );
+  ring.rotation.x = Math.PI / 2; ring.position.set(0, 3.1, 0.15); ring.castShadow = true; g.add(ring);
 
-  // Arms (pivot at shoulder)
-  const armL = new THREE.Group();
-  armL.position.set(-0.26, 0.9, 0);
-  const armLMesh = new THREE.Mesh(armGeo, body.material);
-  armLMesh.position.y = -0.21;
-  armL.add(armLMesh);
+  const net = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.34, 0.22, 0.55, 14, 5, true),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.85 })
+  );
+  net.position.set(0, 2.82, 0.15); g.add(net);
 
-  const armR = new THREE.Group();
-  armR.position.set( 0.26, 0.9, 0);
-  const armRMesh = new THREE.Mesh(armGeo, body.material);
-  armRMesh.position.y = -0.21;
-  armR.add(armRMesh);
+  g.position.set(0, 0, z);
+  if (flipped) g.rotation.y = Math.PI;
+  scene.add(g);
+}
+buildHoop(-courtL / 2 - 0.5, false);
+buildHoop( courtL / 2 + 0.5, true);
 
-  g.add(armL, armR);
+// ============================================================
+// TRIBUNES
+// ============================================================
+const LEVELS = 5, LEVEL_H = 0.8, LEVEL_D = 1.5;
+const tribuneMat = new THREE.MeshStandardMaterial({ color: 0x3a3f4e, roughness: 1 });
+const seatMat    = new THREE.MeshStandardMaterial({ color: 0x8b0000, roughness: 0.9 });
 
-  // Red slayer on RIGHT arm (upper arm band)
-  let slayer = null;
-  if (withSlayer) {
-    slayer = new THREE.Mesh(slayerGeo, slayerMat);
-    slayer.position.y = -0.08;
-    armR.add(slayer);
+function createTribune(width) {
+  const g = new THREE.Group();
+  for (let i = 0; i < LEVELS; i++) {
+    const step = new THREE.Mesh(new THREE.BoxGeometry(width, LEVEL_H, LEVEL_D), tribuneMat);
+    step.position.set(0, i * LEVEL_H + LEVEL_H / 2, i * LEVEL_D);
+    step.receiveShadow = true; step.castShadow = true;
+    g.add(step);
+
+    const seat = new THREE.Mesh(
+      new THREE.BoxGeometry(width * 0.94, 0.14, LEVEL_D * 0.7), seatMat
+    );
+    seat.position.set(0, i * LEVEL_H + LEVEL_H + 0.07, i * LEVEL_D);
+    seat.receiveShadow = true;
+    g.add(seat);
   }
+  return g;
+}
 
-  // Star cardboard (attached to group, not arm — stays horizontal)
-  let star = null;
-  if (withStar) {
-    star = new THREE.Mesh(starGeo, cardMat);
-    star.rotation.x = -Math.PI / 2;  // face up
-    star.position.y = 0.9;           // hidden behind head initially
-    star.visible = false;
-    g.add(star);
-  }
+const TRIBUNE_Z = courtL / 2 + 4;
+const TRIBUNE_X = courtW / 2 + 4;
 
-  return { group: g, armL, armR, star, slayer };
+const tribN = createTribune(courtW + 8); tribN.position.set(0, 0,  TRIBUNE_Z); scene.add(tribN);
+const tribS = createTribune(courtW + 8); tribS.position.set(0, 0, -TRIBUNE_Z); tribS.rotation.y = Math.PI; scene.add(tribS);
+const tribW = createTribune(courtL + 8); tribW.position.set(-TRIBUNE_X, 0, 0); tribW.rotation.y = -Math.PI / 2; scene.add(tribW);
+const tribE = createTribune(courtL + 8); tribE.position.set( TRIBUNE_X, 0, 0); tribE.rotation.y =  Math.PI / 2; scene.add(tribE);
+
+// ============================================================
+// SCOREBOARD (throttled)
+// ============================================================
+const sbCanvas = document.createElement('canvas');
+sbCanvas.width = 1024; sbCanvas.height = 256;
+const sbCtx = sbCanvas.getContext('2d');
+const sbTex = new THREE.CanvasTexture(sbCanvas);
+sbTex.colorSpace = THREE.SRGBColorSpace;
+
+const sbMat = new THREE.MeshBasicMaterial({ map: sbTex, toneMapped: false });
+const sbGeo = new THREE.PlaneGeometry(9, 2.25);
+const sbFront = new THREE.Mesh(sbGeo, sbMat);
+sbFront.position.set(0, 9, TRIBUNE_Z - 0.3);
+scene.add(sbFront);
+const sbBack = new THREE.Mesh(sbGeo, sbMat);
+sbBack.rotation.y = Math.PI;
+sbBack.position.set(0, 9, TRIBUNE_Z - 0.35);
+scene.add(sbBack);
+
+let homeScore = 0, awayScore = 0, gameSec = 10 * 60;
+let sbLastKey = '';
+function updateScoreBoard() {
+  const m = String(Math.floor(gameSec / 60)).padStart(2, '0');
+  const s = String(gameSec % 60).padStart(2, '0');
+  const key = `${homeScore}|${awayScore}|${m}${s}`;
+  if (key === sbLastKey) return;
+  sbLastKey = key;
+
+  sbCtx.fillStyle = '#0a0a12';
+  sbCtx.fillRect(0, 0, 1024, 256);
+  sbCtx.strokeStyle = '#1a2f5c'; sbCtx.lineWidth = 8;
+  sbCtx.strokeRect(6, 6, 1012, 244);
+
+  sbCtx.fillStyle = '#ffcc00';
+  sbCtx.font = 'bold 130px "Arial Black", Arial, sans-serif';
+  sbCtx.textAlign = 'center';
+  sbCtx.textBaseline = 'middle';
+  sbCtx.fillText(`${String(homeScore).padStart(2,'0')} : ${String(awayScore).padStart(2,'0')}`, 512, 118);
+
+  sbCtx.fillStyle = '#ff5555';
+  sbCtx.font = 'bold 52px Arial, sans-serif';
+  sbCtx.fillText(`${m}:${s}`, 512, 210);
+  sbTex.needsUpdate = true;
+}
+updateScoreBoard();
+setInterval(() => {
+  if (gameSec > 0) gameSec--;
+  if (Math.random() < 0.04) homeScore += 2;
+  if (Math.random() < 0.04) awayScore += 2;
+  updateScoreBoard();
+}, 1000);
+
+// ============================================================
+// PEOPLE — shared helpers
+// ============================================================
+const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd7a8, roughness: 1 });
+const legMat  = new THREE.MeshStandardMaterial({ color: 0x5a5a5a, roughness: 1 });
+
+function makeLimb(x, y, z, color, h = 0.45) {
+  const pivot = new THREE.Group();
+  pivot.position.set(x, y, z);
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(0.12, h, 0.12),
+    new THREE.MeshStandardMaterial({ color, roughness: 1 })
+  );
+  m.position.y = -h / 2;
+  m.castShadow = true;
+  pivot.add(m);
+  return pivot;
+}
+
+function basePerson(shirtColor) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(0.45, 0.65, 0.3),
+    new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 1 })
+  );
+  body.position.y = 0.65; body.castShadow = true; g.add(body);
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), skinMat);
+  head.position.y = 1.15; head.castShadow = true; g.add(head);
+
+  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.35, 0.15), legMat);
+  legL.position.set(-0.12, 0.17, 0); g.add(legL);
+  const legR = legL.clone(); legR.position.x = 0.12; g.add(legR);
+
+  return g;
 }
 
 // ============================================================
-// SUPPORTERS (150)
+// SUPPORTERS
 // ============================================================
+const ROWS = 5, COLS = 12, SPX = 1.2;
 const supporters = [];
-const tribCenterZ = TRIBUNE_Z - (ROWS * LEVEL_D) / 2;
+
+const patternFS = [
+  [0,1,1,1,1,0,0,1,1,1,1,0],
+  [0,1,0,0,0,0,0,1,0,0,0,0],
+  [0,1,1,1,0,0,0,1,1,1,1,0],
+  [0,1,0,0,0,0,0,0,0,0,1,0],
+  [0,1,0,0,0,0,0,1,1,1,1,0],
+];
 
 for (let r = 0; r < ROWS; r++) {
   for (let c = 0; c < COLS; c++) {
-    const p = makePerson({ withStar: true, withSlayer: true });
+    const g = basePerson(0x111111);
+    const armL = makeLimb(-0.28, 0.95, 0, 0x111111);
+    const armR = makeLimb( 0.28, 0.95, 0, 0x111111);
+    g.add(armL, armR);
 
-    const x = (c - (COLS - 1) / 2) * COL_SPACING;
-    const z = tribCenterZ + r * LEVEL_D + LEVEL_D / 2;
-    const y = r * LEVEL_H + LEVEL_H + 0.02;
+    const baseX = (c - (COLS - 1) / 2) * SPX;
+    const baseY = r * LEVEL_H + LEVEL_H + 0.1;
+    const baseZ = TRIBUNE_Z + r * LEVEL_D - 0.3;
+    g.position.set(baseX, baseY, baseZ);
 
-    p.group.position.set(x, y, z);
-
-    p.group.userData = {
-      row: r,
-      col: c,
-      baseY: y,
-      armL: p.armL,
-      armR: p.armR,
-      star: p.star,
+    g.userData = {
+      armL, armR,
+      baseY, col: c, row: r,
+      phase: Math.random() * Math.PI * 2,
+      inPattern: patternFS[ROWS - 1 - r][c] === 1,
     };
-
-    scene.add(p.group);
-    supporters.push(p.group);
+    scene.add(g);
+    supporters.push(g);
   }
 }
 
 // ============================================================
-// CAPOS (2) & DRUMMERS (5)
+// CAPO & DRUMMERS
 // ============================================================
-const crew = [];
+const FRONTLINE_Z = TRIBUNE_Z - 2.2;
 
-// Capos: white shirt
-[-2, 2].forEach(x => {
-  const p = makePerson({ shirtColor: 0xffffff, withSlayer: true });
-  p.group.position.set(x, 0, FRONTLINE_Z);
-  p.group.userData = { baseY: 0, armL: p.armL, armR: p.armR };
+function buildCapo(x) {
+  const g = basePerson(0xffffff);
+  const armL = makeLimb(-0.28, 0.95, 0, 0xffffff);
+  const armR = makeLimb( 0.28, 0.95, 0, 0xffffff);
+  g.add(armL, armR);
 
-  // Megaphone
   const mega = new THREE.Mesh(
-    new THREE.ConeGeometry(0.18, 0.32, 8),
-    new THREE.MeshStandardMaterial({ color: 0xffaa00, metalness: 0.3 })
+    new THREE.ConeGeometry(0.19, 0.35, 10),
+    new THREE.MeshStandardMaterial({ color: 0xffaa00, metalness: 0.3, roughness: 0.5 })
   );
   mega.rotation.x = Math.PI / 2;
   mega.position.set(0, -0.42, 0.16);
-  p.armR.add(mega);
+  armR.add(mega);
 
-  scene.add(p.group);
-  crew.push({ group: p.group, type: 'capo', userData: p.group.userData });
-});
+  g.position.set(x, 0, FRONTLINE_Z);
+  g.userData = { armL, armR };
+  scene.add(g);
+  return g;
+}
 
-// Drummers: black shirt
-const drumPositions = [-6, -3, 0, 3, 6];
-drumPositions.forEach(x => {
-  const p = makePerson({ withSlayer: true });
-  p.group.position.set(x, 0, FRONTLINE_Z);
-  p.group.userData = { baseY: 0, armL: p.armL, armR: p.armR };
+function buildDrummer(x) {
+  const g = basePerson(0x111111);
 
-  // Drum
   const drum = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.42, 0.42, 0.5, 12),
-    new THREE.MeshStandardMaterial({ color: 0x8a0000, roughness: 0.5 })
+    new THREE.CylinderGeometry(0.5, 0.5, 0.6, 14),
+    new THREE.MeshStandardMaterial({ color: 0x990000, roughness: 0.5 })
   );
   drum.rotation.x = Math.PI / 2;
-  drum.position.set(0, 0.55, 0.35);
-  p.group.add(drum);
+  drum.position.set(0, 0.62, 0.42);
+  drum.castShadow = true;
+  g.add(drum);
 
   const skin = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.4, 0.4, 0.52, 12),
+    new THREE.CylinderGeometry(0.48, 0.48, 0.62, 14),
     new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 })
   );
   skin.rotation.x = Math.PI / 2;
-  skin.position.set(0, 0.55, 0.36);
-  p.group.add(skin);
+  skin.position.set(0, 0.62, 0.43);
+  g.add(skin);
 
-  // Sticks
+  const armL = makeLimb(-0.28, 0.95, 0, 0x111111);
+  const armR = makeLimb( 0.28, 0.95, 0, 0x111111);
+
   const stickMat = new THREE.MeshStandardMaterial({ color: 0xdeb887 });
-  const stickGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.48, 5);
-  [p.armL, p.armR].forEach(arm => {
+  const stickGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.52, 6);
+  for (const arm of [armL, armR]) {
     const stick = new THREE.Mesh(stickGeo, stickMat);
     stick.rotation.x = Math.PI / 2;
-    stick.position.set(0, -0.4, 0.2);
+    stick.position.set(0, -0.42, 0.2);
     arm.add(stick);
-  });
-
-  scene.add(p.group);
-  crew.push({ group: p.group, type: 'drummer', userData: p.group.userData });
-});
-
-// ============================================================
-// CAMERAS (3 viewports)
-// ============================================================
-const camIso = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
-camIso.position.set(18, 16, -6);
-camIso.lookAt(0, 3, TRIBUNE_Z);
-
-const camTop = new THREE.OrthographicCamera(-12, 12, 12, -12, 0.1, 200);
-camTop.position.set(0, 40, TRIBUNE_Z);
-camTop.up.set(0, 0, -1);
-camTop.lookAt(0, 0, TRIBUNE_Z);
-
-const camFront = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
-camFront.position.set(0, 7, -12);
-camFront.lookAt(0, 5, TRIBUNE_Z);
-
-function updateCamTopFrustum() {
-  // Fit formation 15 wide × 11 deep in ortho view
-  const aspect = 1; // quadrants are square-ish
-  const halfW = (COLS * COL_SPACING) / 2 + 2;  // 15 wide + margin
-  const halfH = (ROWS * LEVEL_D) / 2 + 2;       // 11 deep + margin
-  const maxHalf = Math.max(halfW, halfH);
-  camTop.left   = -maxHalf;
-  camTop.right  =  maxHalf;
-  camTop.top    =  maxHalf;
-  camTop.bottom = -maxHalf;
-  camTop.updateProjectionMatrix();
-}
-updateCamTopFrustum();
-
-// ============================================================
-// TIMELINE STATE
-// ============================================================
-const state = {
-  time: 0,
-  playing: true,
-  speed: 1,
-};
-
-// ============================================================
-// UI REFS
-// ============================================================
-const ui = {
-  name:     document.getElementById('ui-name'),
-  desc:     document.getElementById('ui-desc'),
-  idx:      document.getElementById('ui-idx'),
-  phase:    document.getElementById('ui-phase'),
-  time:     document.getElementById('ui-time'),
-  scrub:    document.getElementById('scrubber'),
-  playBtn:  document.getElementById('play-btn'),
-  timeDisp: document.getElementById('time-display'),
-  formBtns: document.querySelectorAll('.formation-btns button'),
-  speed:    document.getElementById('speed'),
-};
-
-ui.scrub.max = TOTAL_DUR;
-
-// ============================================================
-// TIMELINE CONTROLS
-// ============================================================
-ui.playBtn.addEventListener('click', () => {
-  state.playing = !state.playing;
-  ui.playBtn.textContent = state.playing ? '▶' : '❚❚';
-  ui.playBtn.classList.toggle('paused', !state.playing);
-});
-
-ui.scrub.addEventListener('input', e => {
-  state.time = parseFloat(e.target.value);
-});
-
-ui.formBtns.forEach(btn => {
-  btn.addEventListener('click', () => {
-    const fi = parseInt(btn.dataset.fi, 10);
-    state.time = fi * FORM_DUR + 0.01;
-    state.playing = true;
-    ui.playBtn.textContent = '▶';
-    ui.playBtn.classList.remove('paused');
-  });
-});
-
-ui.speed.addEventListener('change', e => {
-  state.speed = parseFloat(e.target.value);
-});
-
-// ============================================================
-// FORMATION HELPERS
-// ============================================================
-function getFormationAt(t) {
-  let acc = 0;
-  for (let i = 0; i < FORMATIONS.length; i++) {
-    if (t < acc + FORM_DUR) {
-      return { idx: i, local: t - acc, formation: FORMATIONS[i] };
-    }
-    acc += FORM_DUR;
   }
-  return { idx: 0, local: 0, formation: FORMATIONS[0] };
+  g.add(armL, armR);
+
+  g.position.set(x, 0, FRONTLINE_Z);
+  g.userData = { armL, armR };
+  scene.add(g);
+  return g;
+}
+
+const capo1 = buildCapo(-2);
+const capo2 = buildCapo( 2);
+const drummers = [-7, -3.5, 0, 3.5, 7].map(buildDrummer);
+
+// ============================================================
+// CONFETTI (pooled)
+// ============================================================
+const confettiColors = [0xff2222, 0xffcc00, 0x1a3a8a, 0xffffff, 0xff6600, 0x00cc66];
+const confGeo = new THREE.PlaneGeometry(0.15, 0.25);
+const confMats = confettiColors.map(c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
+const confetti = [];
+
+function spawnConfetti(count) {
+  for (let i = 0; i < count; i++) {
+    const p = new THREE.Mesh(confGeo, confMats[i % confMats.length]);
+    p.position.set(
+      (Math.random() - 0.5) * (courtW + 6),
+      11 + Math.random() * 4,
+      TRIBUNE_Z - 1 + (Math.random() - 0.5) * 5
+    );
+    p.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+    p.userData = {
+      vy: -1.6 - Math.random() * 2.2,
+      vx: (Math.random() - 0.5) * 1.4,
+      vz: (Math.random() - 0.5) * 1.4,
+      rs: (Math.random() - 0.5) * 6,
+      phase: Math.random() * Math.PI * 2,
+    };
+    scene.add(p);
+    confetti.push(p);
+  }
 }
 
 // ============================================================
-// ANIMATE
+// AUDIO
 // ============================================================
+let actx = null;
+function ensureAudio() {
+  if (actx) return;
+  try { actx = new (window.AudioContext || window.webkitAudioContext)(); }
+  catch (e) { actx = null; }
+  document.getElementById('hint').classList.add('gone');
+}
+addEventListener('pointerdown', ensureAudio, { once: true });
+addEventListener('keydown', ensureAudio, { once: true });
+setTimeout(() => document.getElementById('hint').classList.add('gone'), 5000);
+
+function kick(vol = 0.12) {
+  if (!actx) return;
+  const t0 = actx.currentTime;
+  const osc = actx.createOscillator();
+  const gain = actx.createGain();
+  osc.frequency.setValueAtTime(130, t0);
+  osc.frequency.exponentialRampToValueAtTime(45, t0 + 0.12);
+  gain.gain.setValueAtTime(vol, t0);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
+  osc.connect(gain).connect(actx.destination);
+  osc.start(t0);
+  osc.stop(t0 + 0.2);
+}
+
+// ============================================================
+// CHOREOGRAPHY
+// ============================================================
+const PHASES = [
+  { name: 'IDLE',  dur: 2.0, energy: 0.0,  camR: 34, camY: 16 },
+  { name: 'WAVE',  dur: 4.0, energy: 1.0,  camR: 32, camY: 15 },
+  { name: 'FS',    dur: 4.5, energy: 1.0,  camR: 25, camY: 11 },
+  { name: 'FLAG',  dur: 3.0, energy: 0.85, camR: 30, camY: 13 },
+  { name: 'RESET', dur: 1.5, energy: 0.15, camR: 34, camY: 16 },
+];
+
+let phaseIdx = 0, phaseTime = 0, energy = 0;
+let confettiSpawned = false, lastBeat = -1;
+
 const clock = new THREE.Clock();
+const camState = { r: 34, y: 16, angle: 0 };
 
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
+  const t  = clock.getElapsedTime();
 
-  if (state.playing) {
-    state.time = (state.time + dt * state.speed) % TOTAL_DUR;
-    ui.scrub.value = state.time;
+  // Phase machine
+  phaseTime += dt;
+  if (phaseTime > PHASES[phaseIdx].dur) {
+    phaseTime = 0;
+    phaseIdx = (phaseIdx + 1) % PHASES.length;
+    confettiSpawned = false;
   }
+  const P = PHASES[phaseIdx];
+  const phase = P.name;
+  energy = smooth(energy, P.energy, 3, dt);
 
-  const t = state.time;
-  const { idx, local, formation } = getFormationAt(t);
-
-  // ---- Update UI ----
-  ui.name.textContent = formation.name;
-  ui.desc.textContent = formation.desc;
-  ui.idx.textContent = `${idx + 1} / ${FORMATIONS.length}`;
-  ui.time.textContent = `${local.toFixed(1)}s`;
-  ui.timeDisp.textContent = `${t.toFixed(1)} / ${TOTAL_DUR.toFixed(1)}s`;
-  ui.formBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
-
-  // ---- Phase ----
-  const raiseDur = 0.5;
-  let raise;
-  if (local < raiseDur) raise = smoothStep(local / raiseDur);
-  else if (local > FORM_DUR - raiseDur) raise = smoothStep((FORM_DUR - local) / raiseDur);
-  else raise = 1;
-
-  let phase = 'Hold';
-  if (local < raiseDur) phase = 'Mengangkat';
-  else if (local > FORM_DUR - raiseDur) phase = 'Menurunkan';
-  ui.phase.textContent = phase;
-
-  // ---- Update supporters ----
+  // Supporters
+  const waveSpeed = 3.2, waveK = 0.55, armMax = 1.85;
   for (const s of supporters) {
     const d = s.userData;
-    const active = formation.mask[d.row][d.col] === 1;
-    let targetArm = 0;
     let targetY = d.baseY;
-    let starVisible = false;
+    let targetArm = 0;
+    const idle = Math.sin(t * 1.6 + d.phase) * 0.02;
 
-    if (formation.name === 'WAVE') {
-      // Wave from front (row 0) to back (row 9)
-      const delay = d.row * 0.28;
-      const waveT = Math.max(0, local - delay);
-      const wavePhase = Math.min(1, waveT / 1.1);
-      const bounce = Math.sin(wavePhase * Math.PI);
-
-      targetArm = bounce * 0.85;           // arms out to sides
-      targetY = d.baseY + bounce * 0.08;   // slight bob
+    if (phase === 'WAVE') {
+      const w = Math.sin(t * waveSpeed - d.col * waveK);
+      const jump = Math.max(0, w) * 0.35;
+      targetY = d.baseY + jump + idle;
+      targetArm = jump > 0.05 ? 1 : 0;
+    } else if (phase === 'FS') {
+      targetY = d.inPattern ? d.baseY + 0.55 : d.baseY - 0.35;
+      targetArm = d.inPattern ? 1 : 0;
+    } else if (phase === 'FLAG') {
+      targetY = d.baseY + Math.sin(t * 4 + d.phase) * 0.09 + idle;
+      targetArm = 1;
     } else {
-      // SMA / BINTANG — active cells raise arms + show cardboard
-      if (active) {
-        targetArm = raise * 0.92;
-        starVisible = raise > 0.15;
-      }
+      targetY = d.baseY + idle;
     }
 
-    // Arms (left: +π·θ, right: -π·θ)
-    d.armL.rotation.z = smoothStep(targetArm) * Math.PI * 0.92;
-    d.armR.rotation.z = -smoothStep(targetArm) * Math.PI * 0.92;
+    s.position.y = smooth(s.position.y, targetY, 9, dt);
+    d.armL.rotation.z = smooth(d.armL.rotation.z, -targetArm * armMax, 9, dt);
+    d.armR.rotation.z = smooth(d.armR.rotation.z,  targetArm * armMax, 9, dt);
+  }
 
-    // Body Y
-    s.position.y = targetY;
+  // Capo
+  const capoWave = Math.sin(t * 3) * 0.35;
+  for (const [capo, sign] of [[capo1, -1], [capo2, 1]]) {
+    const { armL, armR } = capo.userData;
+    armL.rotation.z = smooth(armL.rotation.z, sign * -1.75, 6, dt);
+    armR.rotation.x = smooth(armR.rotation.x, -1.15 + capoWave * 0.35, 8, dt);
+  }
 
-    // Star cardboard
-    if (d.star) {
-      d.star.visible = starVisible;
-      if (starVisible) {
-        d.star.position.y = lerp(0.9, 1.75, raise);
-        // subtle rotation for wave flair (optional)
-        d.star.rotation.z = Math.sin(t * 2 + d.col * 0.3) * 0.05;
-      }
+  // Drummers
+  const hitSpeed = 12;
+  const p1 = Math.sin(t * hitSpeed);
+  const p2 = Math.sin(t * hitSpeed + Math.PI);
+  for (const dr of drummers) {
+    dr.userData.armL.rotation.x = -Math.max(0, p1) * 1.35;
+    dr.userData.armR.rotation.x = -Math.max(0, p2) * 1.35;
+  }
+
+  // Audio kick synced
+  if ((phase === 'FS' || phase === 'FLAG') && actx) {
+    const beat = Math.floor(t * hitSpeed / Math.PI);
+    if (beat !== lastBeat) { kick(0.10 * energy); lastBeat = beat; }
+  }
+
+  // Confetti
+  if (phase === 'FS' && !confettiSpawned) {
+    spawnConfetti(isMobile ? 80 : 180);
+    confettiSpawned = true;
+  }
+  for (let i = confetti.length - 1; i >= 0; i--) {
+    const p = confetti[i];
+    p.position.y += p.userData.vy * dt * 1.6;
+    p.position.x += (p.userData.vx + Math.sin(t * 2 + p.userData.phase) * 0.5) * dt;
+    p.position.z += p.userData.vz * dt;
+    p.rotation.x += p.userData.rs * dt;
+    p.rotation.y += p.userData.rs * dt * 0.7;
+    p.rotation.z += p.userData.rs * dt * 0.4;
+    if (p.position.y < -1) {
+      scene.remove(p);
+      confetti.splice(i, 1);
     }
   }
 
-  // ---- Capos & Drummers ----
-  for (const c of crew) {
-    const u = c.userData;
-    if (c.type === 'capo') {
-      // Left arm up, right arm waving megaphone
-      u.armL.rotation.z = Math.PI * 0.85;
-      u.armR.rotation.x = 0.5 + Math.sin(t * 3) * 0.4;
-    } else {
-      // Drummers: alternate hits
-      const hitSpeed = 8;
-      u.armL.rotation.x = -Math.max(0, Math.sin(t * hitSpeed)) * 1.2;
-      u.armR.rotation.x = -Math.max(0, Math.sin(t * hitSpeed + Math.PI)) * 1.2;
-    }
+  // Spotlights
+  for (let i = 0; i < spots.length; i++) {
+    const pulse = 1.8 + Math.sin(t * 2.5 + i * Math.PI / 2) * 0.8;
+    spots[i].intensity = lerp(spots[i].intensity, pulse * (0.6 + energy * 0.6), 0.08);
   }
 
-  // ---- Render 3 viewports ----
-  renderViewports();
+  // Camera
+  camState.angle += dt * (phase === 'FS' ? 0.22 : 0.12);
+  camState.r = smooth(camState.r, P.camR + Math.sin(t * 0.4) * 1.5, 2, dt);
+  camState.y = smooth(camState.y, P.camY + Math.sin(t * 0.3) * 1.2, 2, dt);
+
+  const shake = energy * 0.05;
+  camera.position.set(
+    Math.sin(camState.angle) * camState.r + Math.sin(t * 37) * shake,
+    camState.y + Math.cos(t * 43) * shake,
+    Math.cos(camState.angle) * camState.r
+  );
+  camera.lookAt(0, 5, TRIBUNE_Z * 0.6);
+
+  // Render
+  if (composer) composer.render();
+  else renderer.render(scene, camera);
 }
 
-// ============================================================
-// RENDER 3 VIEWPORTS
-// ============================================================
-const _size = new THREE.Vector2();
-function renderViewports() {
-  renderer.getDrawingBufferSize(_size);
-  const W = _size.x, H = _size.y;
-  const hw = Math.floor(W / 2);
-  const hh = Math.floor(H / 2);
-
-  renderer.setScissorTest(true);
-
-  // TL: Isometric
-  renderer.setViewport(0, hh, hw, hh);
-  renderer.setScissor(0, hh, hw, hh);
-  camIso.aspect = hw / hh;
-  camIso.updateProjectionMatrix();
-  renderer.render(scene, camIso);
-
-  // TR: Top-down
-  renderer.setViewport(hw, hh, hw, hh);
-  renderer.setScissor(hw, hh, hw, hh);
-  renderer.render(scene, camTop);
-
-  // BL: Front
-  renderer.setViewport(0, 0, hw, hh);
-  renderer.setScissor(0, 0, hw, hh);
-  camFront.aspect = hw / hh;
-  camFront.updateProjectionMatrix();
-  renderer.render(scene, camFront);
-
-  // BR: info panel — HTML overlays. Fill with dark.
-  renderer.setViewport(hw, 0, hw, hh);
-  renderer.setScissor(hw, 0, hw, hh);
-  renderer.setClearColor(0x0d1524);
-  renderer.clear();
-
-  renderer.setScissorTest(false);
-}
-
-// ============================================================
-// RESIZE
-// ============================================================
-addEventListener('resize', () => {
-  renderer.setSize(innerWidth, innerHeight);
-});
-addEventListener('orientationchange', () => setTimeout(() => {
-  renderer.setSize(innerWidth, innerHeight);
-}, 100));
-
-// ============================================================
-// START
-// ============================================================
+// Start!
+document.getElementById('loading').classList.add('hide');
 renderer.setAnimationLoop(animate);
+
+// Resize
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer?.setSize(innerWidth, innerHeight);
+});
 </script>
 </body>
 </html>
