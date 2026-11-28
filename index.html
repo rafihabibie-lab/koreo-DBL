@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
 <!-- ============ SEO & SOCIAL ============ -->
-<title>Arena Basket · Three.js Choreography</title>
-<meta name="description" content="Animasi 3D arena basket dengan koreografi supporter, drummer, capo, dan confetti. Dibuat dengan Three.js.">
+<title>Arena Basket · Three.js Choreography (Procedural Advanced)</title>
+<meta name="description" content="Animasi 3D arena basket dengan koreografi supporter lanjutan, drummer, capo, dan confetti. Dibuat dengan Three.js.">
 <meta name="author" content="Three.js Arena">
 
 <meta property="og:type"         content="website">
@@ -93,6 +93,14 @@
   }
   #hint.gone { opacity: 0; }
 
+  /* ============ VIGNETTE (cinematic) ============ */
+  #vignette {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%);
+  }
+
   /* ============ ERROR ============ */
   #error {
     position: fixed; inset: 0;
@@ -126,6 +134,9 @@
 <!-- ============ HINT ============ -->
 <div id="hint">Klik untuk audio</div>
 
+<!-- ============ VIGNETTE ============ -->
+<div id="vignette"></div>
+
 <!-- ============ ERROR OVERLAY ============ -->
 <div id="error">
   <div class="box">
@@ -139,7 +150,8 @@
 {
   "imports": {
     "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@2.4.0/simplex-noise.es.js"
   }
 }
 </script>
@@ -147,7 +159,7 @@
 <!-- ============ MAIN ============ -->
 <script type="module">
 // ============================================================
-// SAFE BOOT — tampilkan error UI jika gagal
+// SAFE BOOT
 // ============================================================
 const errorEl = document.getElementById('error');
 const errorMsg = document.getElementById('error-msg');
@@ -161,12 +173,10 @@ window.addEventListener('error', e => {
   if (e.message && !errorEl.classList.contains('show')) showError(e.message);
 });
 
-// Cek WebGL2
 (function checkWebGL() {
   const test = document.createElement('canvas');
   if (!test.getContext('webgl2')) {
     showError('WebGL2 tidak tersedia. Aktifkan hardware acceleration di browser Anda.');
-    return;
   }
 })();
 
@@ -174,6 +184,8 @@ window.addEventListener('error', e => {
 // IMPORT
 // ============================================================
 import * as THREE from 'three';
+import { SimplexNoise } from 'simplex-noise';
+const noise = new SimplexNoise();
 
 // ============================================================
 // UTILITIES
@@ -205,7 +217,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 document.body.appendChild(renderer.domElement);
 
-// ---------- Bloom (desktop only) ----------
+// ---------- Post-processing (desktop only) ----------
 let composer = null;
 if (!isMobile) {
   try {
@@ -213,15 +225,17 @@ if (!isMobile) {
     const { RenderPass }      = await import('three/addons/postprocessing/RenderPass.js');
     const { UnrealBloomPass } = await import('three/addons/postprocessing/UnrealBloomPass.js');
     const { OutputPass }      = await import('three/addons/postprocessing/OutputPass.js');
+    const { FilmPass }        = await import('three/addons/postprocessing/FilmPass.js');
 
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
     composer.addPass(new UnrealBloomPass(
-      new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.5, 0.85
+      new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.5, 0.85
     ));
+    composer.addPass(new FilmPass(0.15, 0.025, 648, false));
     composer.addPass(new OutputPass());
   } catch (e) {
-    console.warn('[arena] Bloom disabled:', e);
+    console.warn('[arena] Post-processing disabled:', e);
   }
 }
 
@@ -251,7 +265,28 @@ for (let i = 0; i < 4; i++) {
 }
 
 // ============================================================
-// TEXTURE — wood grain (procedural, one-time)
+// TOON MATERIAL HELPERS
+// ============================================================
+const toonGradient = (() => {
+  const c = document.createElement('canvas');
+  c.width = 1; c.height = 4;
+  const x = c.getContext('2d');
+  x.fillStyle = '#888'; x.fillRect(0,0,1,1);
+  x.fillStyle = '#bbb'; x.fillRect(0,1,1,1);
+  x.fillStyle = '#eee'; x.fillRect(0,2,1,1);
+  x.fillStyle = '#fff'; x.fillRect(0,3,1,1);
+  const tex = new THREE.CanvasTexture(c);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  return tex;
+})();
+
+function toonMat(color) {
+  return new THREE.MeshToonMaterial({ color, gradientMap: toonGradient });
+}
+
+// ============================================================
+// TEXTURE — wood grain
 // ============================================================
 function makeWoodTexture() {
   const c = document.createElement('canvas');
@@ -299,7 +334,6 @@ court.rotation.x = -Math.PI / 2;
 court.receiveShadow = true;
 scene.add(court);
 
-// Painted areas
 const paintMat = new THREE.MeshStandardMaterial({
   color: 0x1f3a6b, roughness: 0.9, transparent: true, opacity: 0.75
 });
@@ -310,7 +344,6 @@ for (const dir of [1, -1]) {
   scene.add(paint);
 }
 
-// Thick court lines
 const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 function addLine(x1, z1, x2, z2, w = 0.1) {
   const dx = x2 - x1, dz = z2 - z1;
@@ -333,7 +366,6 @@ addLine(-courtW/2, -courtL/2, -courtW/2,  courtL/2);
 addLine( courtW/2, -courtL/2,  courtW/2,  courtL/2);
 addLine(-courtW/2, 0, courtW/2, 0);
 
-// Center circle
 const centerCircle = new THREE.Mesh(
   new THREE.RingGeometry(2.0, 2.15, 64),
   new THREE.MeshBasicMaterial({ color: 0xff0000, side: THREE.DoubleSide })
@@ -342,7 +374,6 @@ centerCircle.rotation.x = -Math.PI / 2;
 centerCircle.position.y = 0.025;
 scene.add(centerCircle);
 
-// Court half details
 function drawCourtHalf(cz, dir) {
   const paintW = 4.9, paintL = 5.8;
   const zEnd = cz + dir * paintL;
@@ -439,7 +470,7 @@ const tribW = createTribune(courtL + 8); tribW.position.set(-TRIBUNE_X, 0, 0); t
 const tribE = createTribune(courtL + 8); tribE.position.set( TRIBUNE_X, 0, 0); tribE.rotation.y =  Math.PI / 2; scene.add(tribE);
 
 // ============================================================
-// SCOREBOARD (throttled)
+// SCOREBOARD
 // ============================================================
 const sbCanvas = document.createElement('canvas');
 sbCanvas.width = 1024; sbCanvas.height = 256;
@@ -493,15 +524,15 @@ setInterval(() => {
 // ============================================================
 // PEOPLE — shared helpers
 // ============================================================
-const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd7a8, roughness: 1 });
-const legMat  = new THREE.MeshStandardMaterial({ color: 0x5a5a5a, roughness: 1 });
+const skinMat = toonMat(0xffd7a8);
+const legMat  = toonMat(0x5a5a5a);
 
 function makeLimb(x, y, z, color, h = 0.45) {
   const pivot = new THREE.Group();
   pivot.position.set(x, y, z);
   const m = new THREE.Mesh(
     new THREE.BoxGeometry(0.12, h, 0.12),
-    new THREE.MeshStandardMaterial({ color, roughness: 1 })
+    toonMat(color)
   );
   m.position.y = -h / 2;
   m.castShadow = true;
@@ -513,7 +544,7 @@ function basePerson(shirtColor) {
   const g = new THREE.Group();
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(0.45, 0.65, 0.3),
-    new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 1 })
+    toonMat(shirtColor)
   );
   body.position.y = 0.65; body.castShadow = true; g.add(body);
 
@@ -524,6 +555,11 @@ function basePerson(shirtColor) {
   legL.position.set(-0.12, 0.17, 0); g.add(legL);
   const legR = legL.clone(); legR.position.x = 0.12; g.add(legR);
 
+  // Expose referensi untuk animasi lanjutan
+  g.userData.body = body;
+  g.userData.head = head;
+  g.userData.legL = legL;
+  g.userData.legR = legR;
   return g;
 }
 
@@ -554,10 +590,17 @@ for (let r = 0; r < ROWS; r++) {
     g.position.set(baseX, baseY, baseZ);
 
     g.userData = {
+      ...g.userData,
       armL, armR,
       baseY, col: c, row: r,
       phase: Math.random() * Math.PI * 2,
       inPattern: patternFS[ROWS - 1 - r][c] === 1,
+      // Variasi individu
+      speed: 0.8 + Math.random() * 0.6,
+      amp:   0.75 + Math.random() * 0.55,
+      headPhase: Math.random() * Math.PI * 2,
+      headTilt:  (Math.random() - 0.5) * 0.3,
+      bodyLean:  0,
     };
     scene.add(g);
     supporters.push(g);
@@ -584,7 +627,7 @@ function buildCapo(x) {
   armR.add(mega);
 
   g.position.set(x, 0, FRONTLINE_Z);
-  g.userData = { armL, armR };
+  g.userData = { ...g.userData, armL, armR };
   scene.add(g);
   return g;
 }
@@ -623,7 +666,7 @@ function buildDrummer(x) {
   g.add(armL, armR);
 
   g.position.set(x, 0, FRONTLINE_Z);
-  g.userData = { armL, armR };
+  g.userData = { ...g.userData, armL, armR };
   scene.add(g);
   return g;
 }
@@ -706,6 +749,9 @@ let confettiSpawned = false, lastBeat = -1;
 const clock = new THREE.Clock();
 const camState = { r: 34, y: 16, angle: 0 };
 
+// Vektor sementara untuk spotlight follower (hindari alokasi per frame)
+const _spotTarget = new THREE.Vector3();
+
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t  = clock.getElapsedTime();
@@ -721,49 +767,95 @@ function animate() {
   const phase = P.name;
   energy = smooth(energy, P.energy, 3, dt);
 
-  // Supporters
+  // ===== SUPPORTERS (advanced procedural) =====
   const waveSpeed = 3.2, waveK = 0.55, armMax = 1.85;
   for (const s of supporters) {
     const d = s.userData;
     let targetY = d.baseY;
     let targetArm = 0;
-    const idle = Math.sin(t * 1.6 + d.phase) * 0.02;
+    let targetLean = 0;
+
+    // Idle breathing + micro sway (noise-based)
+    const breathe = noise.noise2D(d.phase, t * 0.6) * 0.015;
+    const idle = Math.sin(t * 1.6 * d.speed + d.phase) * 0.02;
 
     if (phase === 'WAVE') {
-      const w = Math.sin(t * waveSpeed - d.col * waveK);
-      const jump = Math.max(0, w) * 0.35;
-      targetY = d.baseY + jump + idle;
+      const w = Math.sin(t * waveSpeed * d.speed - d.col * waveK);
+      const jump = Math.max(0, w) * 0.35 * d.amp;
+      targetY = d.baseY + jump + idle + breathe;
       targetArm = jump > 0.05 ? 1 : 0;
+      targetLean = w * 0.12;
     } else if (phase === 'FS') {
       targetY = d.inPattern ? d.baseY + 0.55 : d.baseY - 0.35;
       targetArm = d.inPattern ? 1 : 0;
+      targetLean = d.inPattern ? -0.15 : 0.1;
     } else if (phase === 'FLAG') {
-      targetY = d.baseY + Math.sin(t * 4 + d.phase) * 0.09 + idle;
+      const sway = Math.sin(t * 4 * d.speed + d.phase) * 0.09 * d.amp;
+      targetY = d.baseY + sway + idle + breathe;
       targetArm = 1;
+      targetLean = Math.sin(t * 2 + d.phase) * 0.08;
     } else {
-      targetY = d.baseY + idle;
+      targetY = d.baseY + idle + breathe;
     }
 
+    // Posisi & lengan
     s.position.y = smooth(s.position.y, targetY, 9, dt);
     d.armL.rotation.z = smooth(d.armL.rotation.z, -targetArm * armMax, 9, dt);
     d.armR.rotation.z = smooth(d.armR.rotation.z,  targetArm * armMax, 9, dt);
+
+    // Badan miring
+    d.bodyLean = smooth(d.bodyLean ?? 0, targetLean, 6, dt);
+    s.rotation.z = d.bodyLean;
+
+    // Kepala mengangguk + menoleh
+    if (d.head) {
+      const nod = Math.sin(t * 3 * d.speed + d.headPhase) * 0.12 * (0.4 + energy);
+      const turn = Math.sin(t * 1.2 + d.headPhase * 1.7) * 0.18;
+      d.head.rotation.x = smooth(d.head.rotation.x, nod, 8, dt);
+      d.head.rotation.y = smooth(d.head.rotation.y, turn + d.headTilt, 6, dt);
+    }
+
+    // Kaki menekuk saat melompat
+    if (d.legL && d.legR) {
+      const bend = Math.max(0, (s.position.y - d.baseY)) * 1.2;
+      d.legL.rotation.x = smooth(d.legL.rotation.x, -bend, 10, dt);
+      d.legR.rotation.x = smooth(d.legR.rotation.x, -bend, 10, dt);
+    }
   }
 
-  // Capo
+  // ===== CAPO (lebih hidup) =====
   const capoWave = Math.sin(t * 3) * 0.35;
   for (const [capo, sign] of [[capo1, -1], [capo2, 1]]) {
     const { armL, armR } = capo.userData;
+    const bounce = Math.sin(t * 2 + (sign > 0 ? Math.PI : 0)) * 0.05;
+    capo.position.y = smooth(capo.position.y, bounce * energy, 6, dt);
     armL.rotation.z = smooth(armL.rotation.z, sign * -1.75, 6, dt);
     armR.rotation.x = smooth(armR.rotation.x, -1.15 + capoWave * 0.35, 8, dt);
+    if (capo.userData.head) {
+      capo.userData.head.rotation.x = Math.sin(t * 3.5) * 0.1 * energy;
+    }
   }
 
-  // Drummers
+  // ===== DRUMMERS (accent + headbang) =====
   const hitSpeed = 12;
-  const p1 = Math.sin(t * hitSpeed);
-  const p2 = Math.sin(t * hitSpeed + Math.PI);
-  for (const dr of drummers) {
+  for (let i = 0; i < drummers.length; i++) {
+    const dr = drummers[i];
+    const off = i * 0.15;
+    const p1 = Math.sin(t * hitSpeed + off);
+    const p2 = Math.sin(t * hitSpeed + off + Math.PI);
     dr.userData.armL.rotation.x = -Math.max(0, p1) * 1.35;
     dr.userData.armR.rotation.x = -Math.max(0, p2) * 1.35;
+
+    const impact = Math.max(Math.abs(p1), Math.abs(p2));
+    dr.position.y = smooth(dr.position.y, impact * 0.04 * energy, 12, dt);
+
+    if (dr.userData.head) {
+      dr.userData.head.rotation.x = smooth(
+        dr.userData.head.rotation.x,
+        Math.max(0, p1) * 0.25,
+        14, dt
+      );
+    }
   }
 
   // Audio kick synced
@@ -779,9 +871,10 @@ function animate() {
   }
   for (let i = confetti.length - 1; i >= 0; i--) {
     const p = confetti[i];
+    const n = noise.noise3D(p.position.x * 0.3, p.position.y * 0.3, t * 0.5);
     p.position.y += p.userData.vy * dt * 1.6;
-    p.position.x += (p.userData.vx + Math.sin(t * 2 + p.userData.phase) * 0.5) * dt;
-    p.position.z += p.userData.vz * dt;
+    p.position.x += (p.userData.vx + n * 1.2) * dt;
+    p.position.z += (p.userData.vz + n * 0.8) * dt;
     p.rotation.x += p.userData.rs * dt;
     p.rotation.y += p.userData.rs * dt * 0.7;
     p.rotation.z += p.userData.rs * dt * 0.4;
@@ -791,10 +884,26 @@ function animate() {
     }
   }
 
-  // Spotlights
+  // Spotlights pulse
   for (let i = 0; i < spots.length; i++) {
     const pulse = 1.8 + Math.sin(t * 2.5 + i * Math.PI / 2) * 0.8;
     spots[i].intensity = lerp(spots[i].intensity, pulse * (0.6 + energy * 0.6), 0.08);
+  }
+
+  // Spot follower: sorot penonton yang melompat paling tinggi
+  let maxY = 0, targetIdx = 0;
+  for (let i = 0; i < supporters.length; i++) {
+    const y = supporters[i].position.y;
+    if (y > maxY) { maxY = y; targetIdx = i; }
+  }
+  const target = supporters[targetIdx];
+  if (target) {
+    _spotTarget.set(
+      target.position.x,
+      target.position.y + 1.2,
+      target.position.z
+    );
+    spots[0].target.position.lerp(_spotTarget, 0.08);
   }
 
   // Camera
