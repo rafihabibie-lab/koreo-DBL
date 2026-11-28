@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Arena Basket · Full Choreography</title>
+<title>Arena Basket · POV Camera</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; overflow: hidden; background: #0a0a1a; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -14,12 +14,17 @@
   @keyframes bounce { 0%, 100% { transform: translateY(-14px) scaleY(1); } 50% { transform: translateY(14px) scaleY(.85); } }
   #loading p { margin-top: 28px; color: rgba(255,255,255,.6); font-size: 12px; letter-spacing: 3px; text-transform: uppercase; }
   #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.6) 100%); }
+  #error { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #0a0a1a; z-index: 2000; }
+  #error.show { display: flex; }
+  #error .box { padding: 32px; border: 1px solid rgba(255,80,80,.3); border-radius: 12px; background: rgba(40,10,10,.4); text-align: center; }
+  #error h1 { color: #ff6666; font-size: 18px; margin: 0 0 12px; }
 </style>
 </head>
 <body>
 
 <div id="loading"><div class="ball"></div><p>Memuat arena…</p></div>
 <div id="vignette"></div>
+<div id="error"><div class="box"><h1>⚠ Browser Tidak Didukung</h1><p>Butuh WebGL2 dan browser modern.</p></div></div>
 
 <script type="importmap">
 {
@@ -34,6 +39,15 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+
+const errorEl = document.getElementById('error');
+window.addEventListener('error', e => {
+  if (e.message) {
+    errorEl.querySelector('p').textContent = e.message;
+    errorEl.classList.add('show');
+    document.getElementById('loading').classList.add('hide');
+  }
+});
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (cur, tgt, k, dt) => lerp(cur, tgt, 1 - Math.exp(-k * dt));
@@ -52,7 +66,8 @@ scene.background = new THREE.Color(0x0a0a1a);
 scene.fog = new THREE.Fog(0x0a0a1a, 45, 110);
 
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 250);
-camera.position.set(0, 16, 36);
+// Posisi awal kamera (di belakang ring)
+camera.position.set(0, 6, -18);
 
 const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
@@ -93,53 +108,48 @@ const TRIBUNE_Z = courtL / 2 + 4;
 const LEVEL_H = 0.9, LEVEL_D = 1.6;
 
 // ============================================================
-// LOAD ALL MODELS
+// POLA FORMASI PENONTON
 // ============================================================
-const ROWS = 5, COLS = 12, SPX = 1.4;
+const ROWS = 5, COLS = 12;
+
+const patternPyramid = [
+  [0,0,0,0,0,1,1,0,0,0,0,0],
+  [0,0,0,0,1,1,1,1,0,0,0,0],
+  [0,0,0,1,1,1,1,1,1,0,0,0],
+  [0,0,1,1,1,1,1,1,1,1,0,0],
+  [0,1,1,1,1,1,1,1,1,1,1,0],
+];
+
+const patternBlock = [
+  [1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1],
+];
+
+const patternWave = [
+  [1,1,0,0,0,0,0,0,0,0,1,1],
+  [0,0,1,1,0,0,0,0,1,1,0,0],
+  [0,0,0,0,1,1,1,1,0,0,0,0],
+  [0,0,0,0,1,1,1,1,0,0,0,0],
+  [1,1,0,0,0,0,0,0,0,0,1,1],
+];
+
+function getPatternForPhase(cycleCount) {
+  const mod = cycleCount % 3;
+  if (mod === 0) return patternPyramid;
+  if (mod === 1) return patternBlock;
+  return patternWave;
+}
+
+// ============================================================
+// LOAD SEMUA MODEL
+// ============================================================
 const supporters = [];
 const capos = [];
 const drummers = [];
 
-// ---- FORMASI PENONTON ----
-// 0 = Jongkok (tidak aktif), 1 = Berdiri/Melompat (aktif)
-const formationPyramid = [
-  [0,0,0,0,0,1,1,0,0,0,0,0], // Baris 1 (Depan - dari kiri ke kanan)
-  [0,0,0,0,1,1,1,1,0,0,0,0], // Baris 2
-  [0,0,0,1,1,1,1,1,1,0,0,0], // Baris 3
-  [0,0,1,1,1,1,1,1,1,1,0,0], // Baris 4
-  [0,1,1,1,1,1,1,1,1,1,1,0], // Baris 5 (Belakang)
-];
-
-const formationBlock = [
-  [0,0,0,0,0,0,0,0,0,0,0,0], // Baris 1
-  [0,1,1,1,1,1,1,1,1,1,1,0], // Baris 2
-  [0,1,1,1,1,1,1,1,1,1,1,0], // Baris 3
-  [0,1,1,1,1,1,1,1,1,1,1,0], // Baris 4
-  [0,0,0,0,0,0,0,0,0,0,0,0], // Baris 5
-];
-
-const formationWave = [
-  [1,0,0,0,0,0,0,0,0,0,0,1], // Baris 1
-  [0,1,0,0,0,0,0,0,0,0,1,0], // Baris 2
-  [0,0,1,0,0,0,0,0,0,1,0,0], // Baris 3
-  [0,0,0,1,0,0,0,0,1,0,0,0], // Baris 4
-  [0,0,0,0,1,0,0,1,0,0,0,0], // Baris 5
-];
-
-const formations = [formationPyramid, formationBlock, formationWave];
-
-function getActiveFormation(r, c, time) {
-  // Ganti formasi setiap 4 detik
-  const formIdx = Math.floor(time / 4) % formations.length;
-  const activePattern = formations[formIdx];
-  // Karena 0,0 berada di belakang pada array supporter, kita balik barisnya
-  const rowIdx = ROWS - 1 - r;
-  return activePattern[rowIdx][c] === 1;
-}
-
-// ============================================================
-// LOADER
-// ============================================================
 const loader = new GLTFLoader();
 let loadedCount = 0;
 const totalModels = 4;
@@ -171,11 +181,10 @@ loader.load('./supporter.glb', (gltf) => {
     for (let c = 0; c < COLS; c++) {
       const clone = cloneSkeleton(baseModel);
       clone.visible = true;
-      const baseX = (c - (COLS - 1) / 2) * SPX;
+      const baseX = (c - (COLS - 1) / 2) * 1.4;
       const baseY = r * LEVEL_H + LEVEL_H + 0.15;
       const baseZ = TRIBUNE_Z + r * LEVEL_D - 0.3;
       clone.position.set(baseX, baseY, baseZ);
-      // Simpan row dan col di userData untuk logika formasi
       clone.userData = { baseY, col: c, row: r };
       scene.add(clone);
       supporters.push(clone);
@@ -249,56 +258,57 @@ function kick(vol = 0.12) {
 // CHOREOGRAPHY LOOP
 // ============================================================
 const PHASES = [
-  { name: 'IDLE',  dur: 2.0, energy: 0.0,  camR: 34, camY: 16 },
-  { name: 'WAVE',  dur: 4.0, energy: 1.0,  camR: 32, camY: 15 },
-  { name: 'FS',    dur: 12.0, energy: 1.0,  camR: 25, camY: 11 }, // Durasi FS diperpanjang agar formasi 1,2,3 kebagian
-  { name: 'FLAG',  dur: 3.0, energy: 0.85, camR: 30, camY: 13 },
-  { name: 'RESET', dur: 1.5, energy: 0.15, camR: 34, camY: 16 },
+  { name: 'IDLE',  dur: 2.0, energy: 0.0 },
+  { name: 'WAVE',  dur: 4.0, energy: 1.0 },
+  { name: 'FS',    dur: 4.5, energy: 1.0 },
+  { name: 'FLAG',  dur: 3.0, energy: 0.85 },
+  { name: 'RESET', dur: 1.5, energy: 0.15 },
 ];
 
 let phaseIdx = 0, phaseTime = 0, energy = 0, confettiSpawned = false, lastBeat = -1;
-let totalPhaseTime = 0; // Waktu berjalan terus untuk penentuan formasi
+let formationCycle = 0; 
 const clock = new THREE.Clock();
-const camState = { r: 34, y: 16, angle: 0 };
+const camState = { r: 18, y: 6 }; // State untuk Zoom In / Out (Mulai dari belakang ring)
 
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t  = clock.getElapsedTime();
-  totalPhaseTime += dt;
 
-  // Transisi Fase
   phaseTime += dt;
   if (phaseTime > PHASES[phaseIdx].dur) {
     phaseTime = 0; 
     phaseIdx = (phaseIdx + 1) % PHASES.length; 
     confettiSpawned = false;
+    
+    if (PHASES[phaseIdx].name === 'FS') {
+      formationCycle++;
+    }
   }
   
   const P = PHASES[phaseIdx];
   const phase = P.name;
   energy = smooth(energy, P.energy, 3, dt);
 
-  // ===== SUPPORTER FORMASI =====
+  // ===== ANIMASI FORMASI SUPPORTER =====
+  const currentPattern = getPatternForPhase(formationCycle);
+
   for (const s of supporters) {
     const d = s.userData;
     let targetY = d.baseY;
+    
+    const isActive = currentPattern[ROWS - 1 - d.row][d.col] === 1;
 
     if (phase === 'FS') {
-      // Cek apakah baris/kolom ini harus melompat berdasarkan formasi aktif
-      const isActive = getActiveFormation(d.row, d.col, totalPhaseTime);
-      // Jika aktif, melompat tinggi. Jika tidak, jongkok.
-      targetY = isActive ? d.baseY + 0.7 : d.baseY - 0.3;
+      targetY = isActive ? d.baseY + 0.8 : d.baseY - 0.2;
     } else if (phase === 'WAVE') {
-      // Animasi gelombang (ombak berjalan dari kiri ke kanan)
-      const w = Math.sin(t * 3.2 - d.col * 0.5);
-      targetY = d.baseY + Math.max(0, w) * 0.4;
+      const wave = Math.sin(t * 4 - d.col * 0.5);
+      targetY = d.baseY + Math.max(0, wave) * 0.4;
     }
     
-    // Interpolasi posisi Y (halus)
-    s.position.y = smooth(s.position.y, targetY, 10, dt);
+    s.position.y = smooth(s.position.y, targetY, 8, dt);
   }
 
-  // ===== CAPO =====
+  // ===== ANIMASI CAPO =====
   for (const c of capos) {
     const d = c.userData;
     const bounce = Math.abs(Math.sin(t * 4 + d.phase)) * 0.15 * (0.5 + energy);
@@ -306,22 +316,19 @@ function animate() {
     c.rotation.z = Math.sin(t * 2 + d.phase) * 0.05 * energy;
   }
 
-  // ===== DRUMMER =====
+  // ===== ANIMASI DRUMMER =====
   for (const dr of drummers) {
     const d = dr.userData;
     const hit = Math.max(0, Math.sin(t * 10 + d.phase)) * 0.1;
     dr.position.y = smooth(dr.position.y, d.baseY + hit, 12, dt);
   }
 
-  // ===== AUDIO & CONFETTI =====
+  // Audio & Confetti
   if ((phase === 'FS' || phase === 'FLAG') && actx) {
     const beat = Math.floor(t * 12 / Math.PI);
     if (beat !== lastBeat) { kick(0.1 * energy); lastBeat = beat; }
   }
-  if (phase === 'FS' && !confettiSpawned) { 
-    spawnConfetti(isMobile ? 80 : 180); 
-    confettiSpawned = true; 
-  }
+  if (phase === 'FS' && !confettiSpawned) { spawnConfetti(isMobile ? 80 : 180); confettiSpawned = true; }
 
   for (let i = confetti.length - 1; i >= 0; i--) {
     const p = confetti[i];
@@ -333,13 +340,44 @@ function animate() {
     if (p.position.y < -1) { scene.remove(p); confetti.splice(i, 1); }
   }
 
-  // ===== KAMERA =====
-  camState.angle += dt * (phase === 'FS' ? 0.15 : 0.12);
-  camState.r = smooth(camState.r, P.camR + Math.sin(t * 0.4) * 1.5, 2, dt);
-  camState.y = smooth(camState.y, P.camY + Math.sin(t * 0.3) * 1.2, 2, dt);
+  // ===== KAMERA POV BELAKANG RING =====
+  let targetR = 18;  // Jarak kamera dari tengah lapangan
+  let targetY = 6;   // Ketinggian kamera (agak rendah agar ring terlihat besar)
+  let targetLookAtY = 6; // Fokus pandangan (mata penonton)
+
+  if (phase === 'FS') {
+    // Saat formasi, kamera maju sedikit mendekati papan pantul
+    targetR = 14; 
+    targetY = 5; 
+    targetLookAtY = 8; 
+  } else if (phase === 'WAVE') {
+    targetR = 16;
+    targetY = 6;
+    targetLookAtY = 7;
+  } else if (phase === 'FLAG') {
+    targetR = 15;
+    targetY = 6;
+    targetLookAtY = 7;
+  }
+
+  // Gerakan Smooth
+  camState.r = smooth(camState.r, targetR, 3, dt);
+  camState.y = smooth(camState.y, targetY, 3, dt);
+
+  // Getaran kamera
   const shake = energy * 0.05;
-  camera.position.set(Math.sin(camState.angle) * camState.r + Math.sin(t * 37) * shake, camState.y + Math.cos(t * 43) * shake, Math.cos(camState.angle) * camState.r);
-  camera.lookAt(0, 5, TRIBUNE_Z * 0.6);
+  const shakeX = Math.sin(t * 37) * shake;
+  const shakeY = Math.cos(t * 43) * shake;
+
+  // Posisi kamera: (X=0 Tengah, Y=Ketinggian, Z=Negatif Berada di Belakang Ring)
+  camera.position.set(
+    shakeX, 
+    camState.y + shakeY, 
+    -camState.r 
+  );
+
+  // Pandangan kamera diarahkan lurus ke tribun
+  camera.lookAt(0, targetLookAtY, TRIBUNE_Z);
 
   renderer.render(scene, camera);
 }
